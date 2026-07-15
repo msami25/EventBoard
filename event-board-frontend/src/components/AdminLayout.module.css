@@ -1,0 +1,145 @@
+.layoutWrapper {
+    display: flex;
+    height: 100vh;
+    background-color: #f9fafb; /* Off-white SaaS background */
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.sidebar {
+    width: 250px;
+    background-color: #ffffff;
+    border-right: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.3s ease;
+    z-index: 10;
+}
+
+.sidebar.collapsed {
+    width: 72px;
+}
+
+.sidebarHeader {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.25rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.sidebar.collapsed .sidebarHeader {
+    justify-content: center;
+    padding: 0;
+}
+
+.brand {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #111827;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.toggleBtn {
+    background: none;
+    border: none;
+    color: #6b7280;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+    border-radius: 4px;
+    transition: background 0.2s;
+}
+
+.toggleBtn:hover {
+    background-color: #f3f4f6;
+    color: #111827;
+}
+
+.navMenu {
+    flex: 1;
+    padding: 1rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    overflow-y: auto;
+}
+
+.navItem {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    color: #4b5563;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.navItem:hover {
+    background-color: #f3f4f6;
+    color: #111827;
+}
+
+.navItem.active {
+    background-color: #f3f4f6;
+    color: #111827;
+    font-weight: 600;
+}
+
+.navIcon {
+    font-size: 1.1rem;
+    min-width: 24px;
+    display: flex;
+    justify-content: center;
+}
+
+.sidebar:not(.collapsed) .navIcon {
+    margin-right: 0.75rem;
+}
+
+.navText {
+    opacity: 1;
+    transition: opacity 0.2s;
+}
+
+.sidebar.collapsed .navText {
+    opacity: 0;
+    display: none;
+}
+
+.sidebarFooter {
+    padding: 1rem 0.75rem;
+    border-top: 1px solid #e5e7eb;
+}
+
+.mainContent {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+}
+
+.headerBar {
+    height: 64px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+.contentWrapper {
+    padding: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
