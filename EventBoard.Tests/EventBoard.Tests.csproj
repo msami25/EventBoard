@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\EventBoard.Api\EventBoard.Api.csproj" />
+    <ProjectReference Include="..\\backend\\EventBoard.Api.csproj" />
   </ItemGroup>
 
 </Project>
