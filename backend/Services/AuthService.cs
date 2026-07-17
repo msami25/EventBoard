@@ -31,12 +31,14 @@ public class AuthService : IAuthService
         try
         {
             // Validate input
-            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+            if (string.IsNullOrWhiteSpace(request.UserName) ||
+                string.IsNullOrWhiteSpace(request.Email) ||
+                string.IsNullOrWhiteSpace(request.Password))
             {
                 return new AuthResponse
                 {
                     Success = false,
-                    Message = "Email and password are required."
+                    Message = "Username, email, and password are required."
                 };
             }
 
@@ -57,6 +59,7 @@ public class AuthService : IAuthService
             var user = new User
             {
                 Id = Guid.NewGuid(),
+                UserName = request.UserName.Trim(),
                 Email = request.Email,
                 PasswordHash = passwordHash,
                 Role = "User"
@@ -90,6 +93,7 @@ public class AuthService : IAuthService
                 User = new UserDto
                 {
                     Id = user.Id,
+                    UserName = user.UserName,
                     Email = user.Email,
                     Role = user.Role
                 },
@@ -169,6 +173,7 @@ public class AuthService : IAuthService
                 User = new UserDto
                 {
                     Id = user.Id,
+                    UserName = user.UserName,
                     Email = user.Email,
                     Role = user.Role
                 },
@@ -251,6 +256,7 @@ public class AuthService : IAuthService
                 User = new UserDto
                 {
                     Id = user.Id,
+                    UserName = user.UserName,
                     Email = user.Email,
                     Role = user.Role
                 },

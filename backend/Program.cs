@@ -148,13 +148,42 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// Seed Database
-using (var scope = app.Services.CreateScope())
+// Apply migrations and seed the database. A fresh scope is used for each attempt
+// so a failed DbContext is never reused after a transient SQL Server error.
+if (!app.Environment.IsEnvironment("Testing"))
 {
-    var services = scope.ServiceProvider;
-    if (!app.Environment.IsEnvironment("Testing"))
+    var logger = app.Services.GetRequiredService<ILogger<Program>>();
+    const int maxAttempts = 6;
+
+    for (var attempt = 1; attempt <= maxAttempts; attempt++)
     {
-        DbInitializer.Initialize(services);
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await context.Database.MigrateAsync();
+            await DbInitializer.InitializeAsync(context);
+            break;
+        }
+        catch (Exception exception) when (attempt < maxAttempts)
+        {
+            var delay = TimeSpan.FromSeconds(Math.Min(30, Math.Pow(2, attempt)));
+            logger.LogWarning(
+                exception,
+                "Database initialization attempt {Attempt} of {MaxAttempts} failed. Retrying in {DelaySeconds} seconds.",
+                attempt,
+                maxAttempts,
+                delay.TotalSeconds);
+            await Task.Delay(delay);
+        }
+        catch (Exception exception)
+        {
+            logger.LogCritical(
+                exception,
+                "Database initialization failed after {MaxAttempts} attempts.",
+                maxAttempts);
+            throw;
+        }
     }
 }
 

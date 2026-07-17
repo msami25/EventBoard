@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using EventBoard.Api.Data;
+using EventBoard.Api.Dtos;
 using EventBoard.Api.Interfaces;
 using EventBoard.Api.Models;
 
@@ -30,18 +31,18 @@ public class EventsController : ControllerBase
 
     // GET: api/Events
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Event>>> GetEvents()
+    public async Task<ActionResult<IEnumerable<EventResponseDto>>> GetEvents()
     {
         var events = await _context.Events
             .Include(e => e.Organizer)
             .Include(e => e.Category)
             .ToListAsync();
-        return Ok(events);
+        return Ok(events.Select(EventResponseDto.FromEntity));
     }
 
     // GET: api/Events/5
     [HttpGet("{id}")]
-    public async Task<ActionResult<Event>> GetEvent(int id)
+    public async Task<ActionResult<EventResponseDto>> GetEvent(int id)
     {
         var @event = await _context.Events
             .Include(e => e.Organizer)
@@ -51,13 +52,13 @@ public class EventsController : ControllerBase
         {
             return NotFound();
         }
-        return Ok(@event);
+        return Ok(EventResponseDto.FromEntity(@event));
     }
 
     // POST: api/Events
     [HttpPost]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<Event>> PostEvent(Event @event)
+    public async Task<ActionResult<EventResponseDto>> PostEvent(Event @event)
     {
         if (!ModelState.IsValid)
         {
@@ -85,7 +86,10 @@ public class EventsController : ControllerBase
         await _context.Entry(@event).Reference(e => e.Organizer).LoadAsync();
         await _context.Entry(@event).Reference(e => e.Category).LoadAsync();
 
-        return CreatedAtAction(nameof(GetEvent), new { id = @event.Id }, @event);
+        return CreatedAtAction(
+            nameof(GetEvent),
+            new { id = @event.Id },
+            EventResponseDto.FromEntity(@event));
     }
 
     // PUT: api/Events/5

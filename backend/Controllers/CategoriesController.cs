@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using EventBoard.Api.Data;
+using EventBoard.Api.Dtos;
 using EventBoard.Api.Models;
 
 namespace EventBoard.Api.Controllers;
@@ -19,20 +20,24 @@ public class CategoriesController : ControllerBase
 
     // GET: api/Categories
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Category>>> GetCategories()
+    public async Task<ActionResult<IEnumerable<CategoryResponseDto>>> GetCategories()
     {
-        return await _context.Categories.ToListAsync();
+        var categories = await _context.Categories.ToListAsync();
+        return Ok(categories.Select(category => CategoryResponseDto.FromEntity(category)!));
     }
 
     // POST: api/Categories
     [HttpPost]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<Category>> PostCategory(Category category)
+    public async Task<ActionResult<CategoryResponseDto>> PostCategory(Category category)
     {
         _context.Categories.Add(category);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetCategories), new { id = category.Id }, category);
+        return CreatedAtAction(
+            nameof(GetCategories),
+            new { id = category.Id },
+            CategoryResponseDto.FromEntity(category));
     }
 
     // DELETE: api/Categories/5

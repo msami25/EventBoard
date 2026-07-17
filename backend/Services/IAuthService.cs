@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace EventBoard.Api.Services;
 
@@ -12,6 +13,10 @@ public interface IAuthService
 
 public class RegisterRequest
 {
+    [Required(ErrorMessage = "Username is required.")]
+    [MaxLength(100, ErrorMessage = "Username must not exceed 100 characters.")]
+    public string UserName { get; set; } = string.Empty;
+
     [Required(ErrorMessage = "Email is required.")]
     [EmailAddress(ErrorMessage = "Email must be a valid email address.")]
     [MaxLength(254, ErrorMessage = "Email must not exceed 254 characters.")]
@@ -51,6 +56,7 @@ public class AuthResponse
     public string? AccessToken { get; set; }
 
     // Refresh token (long-lived, 7 days)
+    [JsonIgnore]
     public string? RefreshToken { get; set; }
 
     // User information
@@ -58,6 +64,8 @@ public class AuthResponse
 
     // Token expiration times
     public DateTime? AccessTokenExpiration { get; set; }
+
+    [JsonIgnore]
     public DateTime? RefreshTokenExpiration { get; set; }
 }
 
@@ -70,6 +78,7 @@ public class LogoutResponse
 public class UserDto
 {
     public Guid Id { get; set; }
+    public string UserName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
 }

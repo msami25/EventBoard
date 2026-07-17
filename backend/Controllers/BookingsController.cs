@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using EventBoard.Api.Data;
+using EventBoard.Api.Dtos;
 using EventBoard.Api.Models;
 
 namespace EventBoard.Api.Controllers;
@@ -20,14 +21,14 @@ public class BookingsController : ControllerBase
 
     // GET: api/Bookings
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<EventBooking>>> GetBookings()
+    public async Task<ActionResult<IEnumerable<BookingResponseDto>>> GetBookings()
     {
         var bookings = await _context.EventBookings
             .Include(b => b.Event)
             .Include(b => b.User)
             .OrderByDescending(b => b.BookingDate)
             .ToListAsync();
-        return Ok(bookings);
+        return Ok(bookings.Select(BookingResponseDto.FromEntity));
     }
 
     // PUT: api/Bookings/5/status

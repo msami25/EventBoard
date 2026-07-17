@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using EventBoard.Api.Data;
+using EventBoard.Api.Dtos;
 using EventBoard.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 
@@ -20,27 +21,27 @@ public class UsersController : ControllerBase
 
     // GET: api/Users
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<User>>> GetUsers()
+    public async Task<ActionResult<IEnumerable<AdminUserResponseDto>>> GetUsers()
     {
         var users = await _context.Users.ToListAsync();
-        return Ok(users);
+        return Ok(users.Select(AdminUserResponseDto.FromEntity));
     }
 
     // GET: api/Users/5
     [HttpGet("{id}")]
-    public async Task<ActionResult<User>> GetUser(Guid id)
+    public async Task<ActionResult<AdminUserResponseDto>> GetUser(Guid id)
     {
         var user = await _context.Users.FindAsync(id);
         if (user == null)
         {
             return NotFound();
         }
-        return Ok(user);
+        return Ok(AdminUserResponseDto.FromEntity(user));
     }
 
     // POST: api/Users
     [HttpPost]
-    public async Task<ActionResult<User>> PostUser(User user)
+    public async Task<ActionResult<AdminUserResponseDto>> PostUser(User user)
     {
         if (!ModelState.IsValid)
         {
@@ -50,7 +51,10 @@ public class UsersController : ControllerBase
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetUser), new { id = user.Id }, user);
+        return CreatedAtAction(
+            nameof(GetUser),
+            new { id = user.Id },
+            AdminUserResponseDto.FromEntity(user));
     }
 
     // PUT: api/Users/5
