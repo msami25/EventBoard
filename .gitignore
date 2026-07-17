@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/CoverageReport/
+**/wwwroot/uploads/*
+!**/wwwroot/uploads/.gitkeep
+*.user
+.vs/
