@@ -30,6 +30,6 @@ public class Event
     // Navigation properties
     public Category? Category { get; set; }
     public User? Organizer { get; set; }
-    public ICollection<EventBooking> EventBookings { get; set; } = new List<EventBooking>();
+    public ICollection<EventRsvp> EventRsvps { get; set; } = new List<EventRsvp>();
     public ICollection<EventFavorite> EventFavorites { get; set; } = new List<EventFavorite>();
 }

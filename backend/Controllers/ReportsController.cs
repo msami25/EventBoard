@@ -16,14 +16,15 @@ public class ReportsController : ControllerBase
         _configuration = configuration;
     }
 
+    [HttpGet("rsvp-tallies")]
     [HttpGet("booking-tallies")]
-    public async Task<IActionResult> GetBookingTallies(
+    public async Task<IActionResult> GetRsvpTallies(
         DateTime startDate,
         DateTime endDate)
     {
-        var report = new EventBookingReport();
+        var report = new EventRsvpReport();
 
-        var result = await report.GetBookingTalliesAsync(
+        var result = await report.GetRsvpTalliesAsync(
             _configuration.GetConnectionString("DefaultConnection")!,
             startDate,
             endDate);

@@ -16,7 +16,7 @@ public static class DbInitializer
         var users = await SeedUsersAsync(context, cancellationToken);
         var events = await SeedEventsAsync(context, categories, users, cancellationToken);
 
-        await SeedBookingsAsync(context, events, users, cancellationToken);
+        await SeedRsvpsAsync(context, events, users, cancellationToken);
         await SeedFavoritesAsync(context, events, users, cancellationToken);
     }
 
@@ -172,7 +172,7 @@ public static class DbInitializer
         return events;
     }
 
-    private static async Task SeedBookingsAsync(
+    private static async Task SeedRsvpsAsync(
         AppDbContext context,
         IReadOnlyList<Event> events,
         IReadOnlyCollection<User> users,
@@ -180,35 +180,35 @@ public static class DbInitializer
     {
         if (events.Count == 0 ||
             users.Count == 0 ||
-            await context.EventBookings.AnyAsync(cancellationToken))
+            await context.EventRsvps.AnyAsync(cancellationToken))
         {
             return;
         }
 
         var random = new Random(42);
         var userList = users.ToArray();
-        var bookings = new List<EventBooking>();
+        var rsvps = new List<EventRsvp>();
 
         for (var index = 0; index < 15; index++)
         {
             var eventId = events[random.Next(events.Count)].Id;
             var userId = userList[random.Next(userList.Length)].Id;
 
-            if (bookings.Any(booking => booking.EventId == eventId && booking.UserId == userId))
+            if (rsvps.Any(rsvp => rsvp.EventId == eventId && rsvp.UserId == userId))
             {
                 continue;
             }
 
-            bookings.Add(new EventBooking
+            rsvps.Add(new EventRsvp
             {
                 EventId = eventId,
                 UserId = userId,
-                BookingDate = DateTime.UtcNow.AddDays(-random.Next(1, 10)),
-                Status = (BookingStatus)random.Next(3)
+                RespondedAt = DateTime.UtcNow.AddDays(-random.Next(1, 10)),
+                Response = (RsvpResponse)random.Next(3)
             });
         }
 
-        context.EventBookings.AddRange(bookings);
+        context.EventRsvps.AddRange(rsvps);
         await context.SaveChangesAsync(cancellationToken);
     }
 

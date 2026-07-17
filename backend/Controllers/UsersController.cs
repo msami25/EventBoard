@@ -95,12 +95,12 @@ public class UsersController : ControllerBase
             return NotFound();
         }
 
-        // Manually delete EventBookings to prevent FK constraint violations
+        // Manually delete RSVPs to prevent FK constraint violations
         // because the relationship has OnDelete(DeleteBehavior.NoAction)
-        var bookings = await _context.EventBookings.Where(b => b.UserId == id).ToListAsync();
-        if (bookings.Any())
+        var rsvps = await _context.EventRsvps.Where(rsvp => rsvp.UserId == id).ToListAsync();
+        if (rsvps.Any())
         {
-            _context.EventBookings.RemoveRange(bookings);
+            _context.EventRsvps.RemoveRange(rsvps);
         }
 
         _context.Users.Remove(user);

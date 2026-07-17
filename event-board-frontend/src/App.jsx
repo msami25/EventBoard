@@ -1,5 +1,5 @@
 import './App.css';
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import EventList from "./components/EventList";
 import EventDetail from "./components/EventDetail";
 import Login from "./pages/auth/Login";
@@ -11,7 +11,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminEvents from "./pages/admin/AdminEvents";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminCategories from "./pages/admin/AdminCategories";
-import AdminBookings from "./pages/admin/AdminBookings";
+import AdminRsvps from "./pages/admin/AdminRsvps";
 import { AuthProvider } from './context/AuthContext';
 
 import { Toaster } from 'react-hot-toast';
@@ -36,7 +36,8 @@ function App() {
               <Route index element={<AdminDashboard />} />
               <Route path="events" element={<AdminEvents />} />
               <Route path="categories" element={<AdminCategories />} />
-              <Route path="bookings" element={<AdminBookings />} />
+              <Route path="rsvps" element={<AdminRsvps />} />
+              <Route path="bookings" element={<Navigate to="/admin/rsvps" replace />} />
               <Route path="users" element={<AdminUsers />} />
             </Route>
           </Route>

@@ -3,22 +3,22 @@ import useAxiosPrivate from '../../hooks/useAxiosPrivate';
 import styles from './AdminDashboard.module.css';
 
 const AdminDashboard = () => {
-    const [stats, setStats] = useState({ users: 0, events: 0, bookings: 0 });
+    const [stats, setStats] = useState({ users: 0, events: 0, rsvps: 0 });
     const [loading, setLoading] = useState(true);
     const axiosPrivate = useAxiosPrivate();
 
     useEffect(() => {
         const fetchStats = async () => {
             try {
-                const [users, events, bookings] = await Promise.all([
+                const [users, events, rsvps] = await Promise.all([
                     axiosPrivate.get('/Users'),
                     axiosPrivate.get('/Events'),
-                    axiosPrivate.get('/Bookings')
+                    axiosPrivate.get('/Rsvps')
                 ]);
                 setStats({
                     users: users.data.length,
                     events: events.data.length,
-                    bookings: bookings.data.length
+                    rsvps: rsvps.data.length
                 });
             } catch (error) {
                 console.error("Error fetching stats", error);
@@ -63,16 +63,16 @@ const AdminDashboard = () => {
                         <div style={{ background: '#f0fdf4', padding: '0.5rem', borderRadius: '8px', marginRight: '0.75rem', border: '1px solid #bbf7d0' }}>
                             <i className="bi bi-ticket-perforated" style={{ fontSize: '1.2rem', color: '#16a34a' }}></i>
                         </div>
-                        <h5 style={{ margin: 0, color: '#4b5563', fontSize: '0.875rem', fontWeight: '500' }}>Total Bookings</h5>
+                        <h5 style={{ margin: 0, color: '#4b5563', fontSize: '0.875rem', fontWeight: '500' }}>Total RSVPs</h5>
                     </div>
-                    <h2 style={{ margin: 0, color: '#111827', fontSize: '2rem', fontWeight: '700' }}>{stats.bookings}</h2>
+                    <h2 style={{ margin: 0, color: '#111827', fontSize: '2rem', fontWeight: '700' }}>{stats.rsvps}</h2>
                 </div>
             </div>
             
             <div className={styles.glassCard} style={{ marginTop: '1rem' }}>
                 <h4 style={{ marginBottom: '0.5rem', color: '#111827', fontWeight: '600', fontSize: '1.1rem' }}>Welcome to the Control Panel</h4>
                 <p style={{ color: '#4b5563', lineHeight: '1.5', fontSize: '0.9rem', margin: 0 }}>
-                    Use the sidebar to navigate through the admin features. You can manage users, approve event bookings, 
+                    Use the sidebar to navigate through the admin features. You can review event RSVPs, manage users,
                     create new events, upload cover images, and manage event categories.
                 </p>
             </div>

@@ -31,6 +31,7 @@ public class SecurityResponseTests : IClassFixture<CustomWebApplicationFactory>
         Assert.DoesNotContain("\"role\"", json);
         Assert.DoesNotContain("organizedevents", json);
         Assert.DoesNotContain("eventbookings", json);
+        Assert.DoesNotContain("eventrsvps", json);
         Assert.DoesNotContain("eventfavorites", json);
     }
 
@@ -49,6 +50,7 @@ public class SecurityResponseTests : IClassFixture<CustomWebApplicationFactory>
         Assert.DoesNotContain("refreshtoken", json);
         Assert.DoesNotContain("organizedevents", json);
         Assert.DoesNotContain("eventbookings", json);
+        Assert.DoesNotContain("eventrsvps", json);
         Assert.DoesNotContain("eventfavorites", json);
     }
 

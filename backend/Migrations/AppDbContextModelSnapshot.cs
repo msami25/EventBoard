@@ -85,39 +85,6 @@ namespace EventBoard.Api.Migrations
                     b.ToTable("Events");
                 });
 
-            modelBuilder.Entity("EventBoard.Api.Models.EventBooking", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("BookingDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("EventId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EventId");
-
-                    b.HasIndex("Status");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("EventBookings");
-                });
-
             modelBuilder.Entity("EventBoard.Api.Models.EventFavorite", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -134,6 +101,40 @@ namespace EventBoard.Api.Migrations
                     b.HasIndex("EventId");
 
                     b.ToTable("EventFavorites");
+                });
+
+            modelBuilder.Entity("EventBoard.Api.Models.EventRsvp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RespondedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Response")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Response");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("EventId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("EventRsvps", (string)null);
                 });
 
             modelBuilder.Entity("EventBoard.Api.Models.RefreshToken", b =>
@@ -220,25 +221,6 @@ namespace EventBoard.Api.Migrations
                     b.Navigation("Organizer");
                 });
 
-            modelBuilder.Entity("EventBoard.Api.Models.EventBooking", b =>
-                {
-                    b.HasOne("EventBoard.Api.Models.Event", "Event")
-                        .WithMany("EventBookings")
-                        .HasForeignKey("EventId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("EventBoard.Api.Models.User", "User")
-                        .WithMany("EventBookings")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.Navigation("Event");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("EventBoard.Api.Models.EventFavorite", b =>
                 {
                     b.HasOne("EventBoard.Api.Models.Event", "Event")
@@ -251,6 +233,25 @@ namespace EventBoard.Api.Migrations
                         .WithMany("EventFavorites")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EventBoard.Api.Models.EventRsvp", b =>
+                {
+                    b.HasOne("EventBoard.Api.Models.Event", "Event")
+                        .WithMany("EventRsvps")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EventBoard.Api.Models.User", "User")
+                        .WithMany("EventRsvps")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.Navigation("Event");
@@ -276,16 +277,16 @@ namespace EventBoard.Api.Migrations
 
             modelBuilder.Entity("EventBoard.Api.Models.Event", b =>
                 {
-                    b.Navigation("EventBookings");
-
                     b.Navigation("EventFavorites");
+
+                    b.Navigation("EventRsvps");
                 });
 
             modelBuilder.Entity("EventBoard.Api.Models.User", b =>
                 {
-                    b.Navigation("EventBookings");
-
                     b.Navigation("EventFavorites");
+
+                    b.Navigation("EventRsvps");
 
                     b.Navigation("OrganizedEvents");
                 });

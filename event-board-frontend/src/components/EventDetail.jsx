@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { axiosPublic, BACKEND_URL } from "../services/api";
 import WeatherWidget from "./WeatherWidget";
+import RsvpControls from "./RsvpControls";
 import "../App.css";
 
 function EventDetail() {
@@ -147,6 +148,7 @@ function EventDetail() {
             </div>
 
             <WeatherWidget eventId={event.id} location={event.location} />
+            <RsvpControls eventId={event.id} />
           </div>
         </div>
 

@@ -26,6 +26,6 @@ public class User
 
     // Navigation properties
     public ICollection<Event> OrganizedEvents { get; set; } = new List<Event>();
-    public ICollection<EventBooking> EventBookings { get; set; } = new List<EventBooking>();
+    public ICollection<EventRsvp> EventRsvps { get; set; } = new List<EventRsvp>();
     public ICollection<EventFavorite> EventFavorites { get; set; } = new List<EventFavorite>();
 }

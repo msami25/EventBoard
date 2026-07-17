@@ -1,14 +1,13 @@
 namespace EventBoard.Api.Models;
 
-public class EventBooking
+public class EventRsvp
 {
     public int Id { get; set; }
     public int EventId { get; set; }
     public Guid UserId { get; set; }
-    public DateTime BookingDate { get; set; }
-    public BookingStatus Status { get; set; } = BookingStatus.Pending;
+    public DateTime RespondedAt { get; set; }
+    public RsvpResponse Response { get; set; }
 
-    // Navigation
     public Event? Event { get; set; }
     public User? User { get; set; }
 }

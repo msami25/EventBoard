@@ -13,7 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<User> Users { get; set; }
     public DbSet<Event> Events { get; set; }
     public DbSet<Category> Categories { get; set; }
-    public DbSet<EventBooking> EventBookings { get; set; }
+    public DbSet<EventRsvp> EventRsvps { get; set; }
     public DbSet<EventFavorite> EventFavorites { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
 
@@ -79,33 +79,32 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => e.CategoryId);
         });
 
-        // ───────────────────────── EventBooking ─────────────────────
-        modelBuilder.Entity<EventBooking>(entity =>
+        // ───────────────────────── EventRsvp ────────────────────────
+        modelBuilder.Entity<EventRsvp>(entity =>
         {
-            entity.HasKey(eb => eb.Id);
-            entity.Property(eb => eb.BookingDate)
+            entity.ToTable("EventRsvps");
+            entity.HasKey(rsvp => rsvp.Id);
+            entity.Property(rsvp => rsvp.RespondedAt)
                   .IsRequired();
 
-            // Store enum as string for readability in SQL Server
-            entity.Property(eb => eb.Status)
+            entity.Property(rsvp => rsvp.Response)
                   .HasConversion<string>()
                   .HasMaxLength(20)
                   .IsRequired();
 
-            // FK → Event (Cascade)
-            entity.HasOne(eb => eb.Event)
-                  .WithMany(e => e.EventBookings)
-                  .HasForeignKey(eb => eb.EventId)
+            entity.HasOne(rsvp => rsvp.Event)
+                  .WithMany(@event => @event.EventRsvps)
+                  .HasForeignKey(rsvp => rsvp.EventId)
                   .OnDelete(DeleteBehavior.Cascade);
 
-            // FK → User (NoAction to prevent multiple cascade paths)
-            entity.HasOne(eb => eb.User)
-                  .WithMany(u => u.EventBookings)
-                  .HasForeignKey(eb => eb.UserId)
+            entity.HasOne(rsvp => rsvp.User)
+                  .WithMany(user => user.EventRsvps)
+                  .HasForeignKey(rsvp => rsvp.UserId)
                   .OnDelete(DeleteBehavior.NoAction);
 
-            // Phase-2 Index: Index on Status
-            entity.HasIndex(eb => eb.Status);
+            entity.HasIndex(rsvp => rsvp.Response);
+            entity.HasIndex(rsvp => new { rsvp.EventId, rsvp.UserId })
+                  .IsUnique();
         });
 
         // ───────────────────────── EventFavorite (explicit join table) ──

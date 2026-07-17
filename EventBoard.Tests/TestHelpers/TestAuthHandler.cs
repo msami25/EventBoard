@@ -11,8 +11,9 @@ public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions
 {
     public TestAuthHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
-        ILoggerFactory logger, UrlEncoder encoder, ISystemClock clock)
-        : base(options, logger, encoder, clock) { }
+        ILoggerFactory logger,
+        UrlEncoder encoder)
+        : base(options, logger, encoder) { }
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -24,9 +25,14 @@ public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions
             return Task.FromResult(AuthenticateResult.Fail("Unauthorized"));
         }
 
+        var requestedUserId = Context.Request.Headers["X-Test-User-Id"].ToString();
+        var userId = Guid.TryParse(requestedUserId, out var parsedUserId)
+            ? parsedUserId
+            : TestDataFactory.TestUserId;
+
         var claims = new[]
         {
-            new Claim(ClaimTypes.NameIdentifier, "test-user-id"),
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
             new Claim(ClaimTypes.Name, "TestUser"),
             new Claim(ClaimTypes.Role, role) // e.g. "Admin"
         };

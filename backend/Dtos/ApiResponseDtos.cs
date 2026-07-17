@@ -74,24 +74,24 @@ public sealed class EventResponseDto
     };
 }
 
-public sealed class BookingResponseDto
+public sealed class AdminRsvpResponseDto
 {
     public int Id { get; init; }
     public int EventId { get; init; }
     public Guid UserId { get; init; }
-    public DateTime BookingDate { get; init; }
-    public BookingStatus Status { get; init; }
+    public DateTime RespondedAt { get; init; }
+    public RsvpResponse Response { get; init; }
     public EventResponseDto? Event { get; init; }
     public UserSummaryResponseDto? User { get; init; }
 
-    public static BookingResponseDto FromEntity(EventBooking booking) => new()
+    public static AdminRsvpResponseDto FromEntity(EventRsvp rsvp) => new()
     {
-        Id = booking.Id,
-        EventId = booking.EventId,
-        UserId = booking.UserId,
-        BookingDate = booking.BookingDate,
-        Status = booking.Status,
-        Event = booking.Event == null ? null : EventResponseDto.FromEntity(booking.Event),
-        User = UserSummaryResponseDto.FromEntity(booking.User)
+        Id = rsvp.Id,
+        EventId = rsvp.EventId,
+        UserId = rsvp.UserId,
+        RespondedAt = rsvp.RespondedAt,
+        Response = rsvp.Response,
+        Event = rsvp.Event == null ? null : EventResponseDto.FromEntity(rsvp.Event),
+        User = UserSummaryResponseDto.FromEntity(rsvp.User)
     };
 }

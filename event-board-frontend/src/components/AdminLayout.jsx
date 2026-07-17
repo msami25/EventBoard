@@ -41,9 +41,9 @@ const AdminLayout = () => {
                         <div className={styles.navIcon}><i className="bi bi-tags"></i></div>
                         <span className={styles.navText}>Categories</span>
                     </NavLink>
-                    <NavLink to="/admin/bookings" className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
+                    <NavLink to="/admin/rsvps" className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
                         <div className={styles.navIcon}><i className="bi bi-ticket-perforated"></i></div>
-                        <span className={styles.navText}>Bookings</span>
+                        <span className={styles.navText}>RSVPs</span>
                     </NavLink>
                     <NavLink to="/admin/users" className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}>
                         <div className={styles.navIcon}><i className="bi bi-people"></i></div>
