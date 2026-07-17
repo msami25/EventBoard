@@ -1,0 +1,22 @@
+bin/
+obj/
+
+node_modules/
+dist/
+
+.vs/
+.vscode/
+
+*.user
+*.suo
+
+.env
+# Build folders
+**/bin/
+**/obj/
+
+# Test artifacts
+**/TestResults/
+
+# Coverage reports
+CoverageReport/

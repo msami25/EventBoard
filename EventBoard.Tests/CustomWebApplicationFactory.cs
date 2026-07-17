@@ -1,0 +1,65 @@
+using System;
+using System.Linq;
+using EventBoard.Api.Data;
+using EventBoard.Api.Models;
+using EventBoard.Tests.TestHelpers;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace EventBoard.Tests;
+
+public class CustomWebApplicationFactory : WebApplicationFactory<Program>
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureServices(services =>
+        {
+            // 1. Remove the real SQL Server DbContext
+            var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
+            if (descriptor != null) services.Remove(descriptor);
+
+            // 2. Add an InMemory database for testing
+            // Using Guid ensures a fresh database for every test run
+            var dbName = $"InMemoryDbForTesting_{Guid.NewGuid()}";
+            services.AddDbContext<AppDbContext>(options =>
+            {
+                options.UseInMemoryDatabase(dbName);
+                options.ConfigureWarnings(x => x.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning));
+            });
+
+            // 3. Register our fake Authentication Handler
+            services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = "Test";
+                options.DefaultChallengeScheme = "Test";
+            })
+            .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", options => { });
+
+            // 4. Seed sample data
+            var sp = services.BuildServiceProvider();
+            using var scope = sp.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            db.Database.EnsureCreated();
+
+            // Seed Categories and Users to satisfy foreign keys
+            var category = new Category { Id = 1, Name = "Tech" };
+            var user = new User { Id = TestDataFactory.TestUserId, Email = "admin@test.com", UserName = "AdminUser", PasswordHash = "hash" };
+            
+            db.Categories.Add(category);
+            db.Users.Add(user);
+
+            db.Events.AddRange(
+                new Event { Id = 1, Title = "Event 1", Date = DateTime.UtcNow, CategoryId = 1, OrganizerId = user.Id },
+                new Event { Id = 2, Title = "Event 2", Date = DateTime.UtcNow, CategoryId = 1, OrganizerId = user.Id },
+                new Event { Id = 3, Title = "Event 3", Date = DateTime.UtcNow, CategoryId = 1, OrganizerId = user.Id }
+            );
+
+            db.SaveChanges();
+        });
+    }
+}
