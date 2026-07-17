@@ -1,0 +1,142 @@
+using EventBoard.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace EventBoard.Api.Data;
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options)
+    {
+    }
+
+    public DbSet<User> Users { get; set; }
+    public DbSet<Event> Events { get; set; }
+    public DbSet<Category> Categories { get; set; }
+    public DbSet<EventBooking> EventBookings { get; set; }
+    public DbSet<EventFavorite> EventFavorites { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // ───────────────────────── Category ─────────────────────────
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Name)
+                  .IsRequired()
+                  .HasMaxLength(100);
+        });
+
+        // ───────────────────────── User ─────────────────────────────
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(u => u.Id);
+            entity.Property(u => u.UserName)
+                  .IsRequired()
+                  .HasMaxLength(100);
+            entity.Property(u => u.Email)
+                  .IsRequired()
+                  .HasMaxLength(256);
+            entity.Property(u => u.PasswordHash)
+                  .IsRequired()
+                  .HasMaxLength(255);
+            entity.Property(u => u.Role)
+                  .IsRequired()
+                  .HasMaxLength(50);
+        });
+
+        // ───────────────────────── Event ────────────────────────────
+        modelBuilder.Entity<Event>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Title)
+                  .IsRequired()
+                  .HasMaxLength(200);
+            entity.Property(e => e.Description)
+                  .HasMaxLength(1000);
+            entity.Property(e => e.Date)
+                  .IsRequired();
+            entity.Property(e => e.Location)
+                  .HasMaxLength(200);
+
+            // FK → Category (Restrict to prevent circular cascade paths)
+            entity.HasOne(e => e.Category)
+                  .WithMany(c => c.Events)
+                  .HasForeignKey(e => e.CategoryId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            // FK → User (Organizer)
+            entity.HasOne(e => e.Organizer)
+                  .WithMany(u => u.OrganizedEvents)
+                  .HasForeignKey(e => e.OrganizerId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            // Phase-1 Indexes
+            entity.HasIndex(e => e.Date);
+            entity.HasIndex(e => e.CategoryId);
+        });
+
+        // ───────────────────────── EventBooking ─────────────────────
+        modelBuilder.Entity<EventBooking>(entity =>
+        {
+            entity.HasKey(eb => eb.Id);
+            entity.Property(eb => eb.BookingDate)
+                  .IsRequired();
+
+            // Store enum as string for readability in SQL Server
+            entity.Property(eb => eb.Status)
+                  .HasConversion<string>()
+                  .HasMaxLength(20)
+                  .IsRequired();
+
+            // FK → Event (Cascade)
+            entity.HasOne(eb => eb.Event)
+                  .WithMany(e => e.EventBookings)
+                  .HasForeignKey(eb => eb.EventId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            // FK → User (NoAction to prevent multiple cascade paths)
+            entity.HasOne(eb => eb.User)
+                  .WithMany(u => u.EventBookings)
+                  .HasForeignKey(eb => eb.UserId)
+                  .OnDelete(DeleteBehavior.NoAction);
+
+            // Phase-2 Index: Index on Status
+            entity.HasIndex(eb => eb.Status);
+        });
+
+        // ───────────────────────── EventFavorite (explicit join table) ──
+        modelBuilder.Entity<EventFavorite>(entity =>
+        {
+            // Composite primary key
+            entity.HasKey(ef => new { ef.UserId, ef.EventId });
+
+            entity.Property(ef => ef.AddedAt)
+                  .IsRequired();
+
+            // FK → User (Cascade)
+            entity.HasOne(ef => ef.User)
+                  .WithMany(u => u.EventFavorites)
+                  .HasForeignKey(ef => ef.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            // FK → Event (NoAction to prevent multiple cascade paths)
+            entity.HasOne(ef => ef.Event)
+                  .WithMany(e => e.EventFavorites)
+                  .HasForeignKey(ef => ef.EventId)
+                  .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // ───────────────────────── RefreshToken ─────────────────────
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            entity.HasOne(rt => rt.User)
+                  .WithMany()
+                  .HasForeignKey(rt => rt.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+}
