@@ -1,0 +1,29 @@
+# Visual Studio
+.vs/
+.vscode/
+bin/
+obj/
+*.sln.user
+
+# Application settings
+appsettings.Development.json
+appsettings.*.json
+!appsettings.json
+
+# User Secrets
+secrets.json
+user-secrets-id
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Database
+*.db
+*.mdf
+*.ldf
+
+# OS
+.DS_Store
+Thumbs.db

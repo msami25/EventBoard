@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../EventBoard.Tests/EventBoard.Tests.csproj" />
+  <Project Path="EventBoard.Api.csproj" />
+</Solution>

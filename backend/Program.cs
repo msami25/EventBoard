@@ -1,0 +1,188 @@
+using EventBoard.Api.Data;
+using EventBoard.Api.Interfaces;
+using EventBoard.Api.Repositories;
+using EventBoard.Api.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Polly;
+using Polly.Extensions.Http;
+using System.Text;
+using System.Text.Json.Serialization;
+using System.Security.Claims;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// CORS for React frontend
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ReactPolicy",
+        policy =>
+        {
+            policy.WithOrigins("http://localhost:5173")
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials(); // Allow credentials for cookies
+        });
+});
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler =
+            ReferenceHandler.IgnoreCycles;
+    });
+
+// Register repositories and services
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+
+// Register token blacklist service (in-memory)
+builder.Services.AddSingleton<ITokenBlacklist, InMemoryTokenBlacklist>();
+
+// Register file storage service
+builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+
+// Register weather service with typed HttpClient and Polly resilience policies
+builder.Services.AddHttpClient<IWeatherService, WeatherService>()
+    .AddPolicyHandler((services, request) =>
+        HttpPolicyExtensions
+            .HandleTransientHttpError()
+            .WaitAndRetryAsync(
+                retryCount: 3,
+                sleepDurationProvider: _ => TimeSpan.FromSeconds(2),
+                onRetry: (outcome, timespan, retryAttempt, context) =>
+                {
+                    var logger = services.GetRequiredService<ILogger<WeatherService>>();
+                    logger.LogWarning(
+                        "Retry {RetryAttempt} for weather API after {Delay}s. Status: {StatusCode}",
+                        retryAttempt, timespan.TotalSeconds, outcome.Result?.StatusCode);
+                }))
+    .AddPolicyHandler((services, request) =>
+        HttpPolicyExtensions
+            .HandleTransientHttpError()
+            .CircuitBreakerAsync(
+                handledEventsAllowedBeforeBreaking: 5,
+                durationOfBreak: TimeSpan.FromSeconds(30),
+                onBreak: (outcome, breakDelay) =>
+                {
+                    var logger = services.GetRequiredService<ILogger<WeatherService>>();
+                    logger.LogWarning(
+                        "Circuit breaker OPEN for {BreakDuration}s due to weather API failures",
+                        breakDelay.TotalSeconds);
+                },
+                onReset: () =>
+                {
+                    // Circuit breaker reset — no service provider in scope here
+                }))
+    .AddPolicyHandler(Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(10)));
+
+// Add JWT Bearer Authentication
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:SecretKey"] ?? 
+                    throw new InvalidOperationException("JWT secret key is not configured."))),
+            RoleClaimType = ClaimTypes.Role,
+            NameClaimType = ClaimTypes.NameIdentifier
+        };
+
+        // Validate token is not blacklisted
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var tokenBlacklist = context.HttpContext.RequestServices.GetRequiredService<ITokenBlacklist>();
+                var token = context.SecurityToken?.ToString() ?? string.Empty;
+
+                if (!string.IsNullOrEmpty(token) && await tokenBlacklist.IsTokenBlacklistedAsync(token))
+                {
+                    context.Fail("Token has been revoked.");
+                }
+            }
+        };
+    });
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Description = "Enter 'Bearer' [space] and then your valid token in the text input below.\r\n\r\nExample: \"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\""
+    });
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        {
+            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+            {
+                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                {
+                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
+
+var app = builder.Build();
+
+// Seed Database
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    if (!app.Environment.IsEnvironment("Testing"))
+    {
+        DbInitializer.Initialize(services);
+    }
+}
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+// Ensure wwwroot exists so UseStaticFiles can serve uploaded images
+var webRootPath = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+Directory.CreateDirectory(webRootPath);
+builder.Environment.WebRootPath = webRootPath;
+
+app.UseHttpsRedirection();
+
+// Serve static files from wwwroot (including uploaded images)
+app.UseStaticFiles();
+
+// Enable CORS
+app.UseCors("ReactPolicy");
+
+// Add authentication and authorization middleware
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
+
+public partial class Program { }
