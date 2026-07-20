@@ -1,5 +1,7 @@
 # EventBoard API Documentation
 
+> **Historical documentation:** This folder predates the gated implementation phases and includes stale examples and production-readiness language. Use the repository [README](../../README.md), [acceptance matrix](../../ACCEPTANCE-MATRIX.md), and current controller source for authoritative setup and behavior.
+
 ## Quick Start
 
 Welcome to the EventBoard API documentation. This folder contains comprehensive guides for the JWT authentication system and API usage.
