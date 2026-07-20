@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import styles from './Login.module.css';
 
 const Login = () => {
@@ -9,12 +9,16 @@ const Login = () => {
     const [error, setError] = useState('');
     const { login } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
             const res = await login(email, password);
-            if (res.user.role === 'Admin') {
+            const intendedDestination = location.state?.from?.pathname;
+            if (intendedDestination) {
+                navigate(intendedDestination, { replace: true });
+            } else if (res.user.role === 'Admin') {
                 navigate('/admin');
             } else {
                 navigate('/');

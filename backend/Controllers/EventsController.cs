@@ -5,6 +5,7 @@ using EventBoard.Api.Data;
 using EventBoard.Api.Dtos;
 using EventBoard.Api.Interfaces;
 using EventBoard.Api.Models;
+using System.Security.Claims;
 
 namespace EventBoard.Api.Controllers;
 
@@ -65,12 +66,20 @@ public class EventsController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        // Verify that the Organizer (User) exists
-        var userExists = await _context.Users.AnyAsync(u => u.Id == @event.OrganizerId);
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return Unauthorized();
+        }
+
+        // Ownership is always derived from the authenticated identity. The client
+        // cannot create an event on behalf of another organizer.
+        var userExists = await _context.Users.AnyAsync(u => u.Id == userId);
         if (!userExists)
         {
-            return BadRequest("The specified Organizer does not exist.");
+            return Unauthorized();
         }
+
+        @event.OrganizerId = userId;
 
         // Verify that the Category exists
         var categoryExists = await _context.Categories.AnyAsync(c => c.Id == @event.CategoryId);

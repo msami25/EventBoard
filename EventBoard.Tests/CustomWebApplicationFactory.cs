@@ -59,14 +59,16 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             // Seed Categories and Users to satisfy foreign keys
             var category = new Category { Id = 1, Name = "Tech" };
             var user = new User { Id = TestDataFactory.TestUserId, Email = "admin@test.com", UserName = "AdminUser", PasswordHash = "hash" };
+            var secondUser = new User { Id = TestDataFactory.SecondUserId, Email = "user2@test.com", UserName = "SecondUser", PasswordHash = "hash" };
             
             db.Categories.Add(category);
-            db.Users.Add(user);
+            db.Users.AddRange(user, secondUser);
 
             db.Events.AddRange(
                 new Event { Id = 1, Title = "Event 1", Date = DateTime.UtcNow, CategoryId = 1, OrganizerId = user.Id },
                 new Event { Id = 2, Title = "Event 2", Date = DateTime.UtcNow, CategoryId = 1, OrganizerId = user.Id },
-                new Event { Id = 3, Title = "Event 3", Date = DateTime.UtcNow, CategoryId = 1, OrganizerId = user.Id }
+                new Event { Id = 3, Title = "Event 3", Date = DateTime.UtcNow, CategoryId = 1, OrganizerId = user.Id },
+                new Event { Id = 10, Title = "Other User Event", Date = DateTime.UtcNow.AddDays(2), CategoryId = 1, OrganizerId = secondUser.Id }
             );
 
             db.SaveChanges();

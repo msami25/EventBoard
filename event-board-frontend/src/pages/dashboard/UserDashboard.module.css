@@ -1,0 +1,153 @@
+.dashboard {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 3rem 2rem 5rem;
+    text-align: left;
+}
+
+.header {
+    margin-bottom: 2.5rem;
+}
+
+.header h1 {
+    margin: 0 0 0.5rem;
+    color: #f8fafc;
+}
+
+.header p {
+    color: #a0aec0;
+}
+
+.section + .section {
+    margin-top: 3.5rem;
+}
+
+.section h2 {
+    margin-bottom: 1.25rem;
+    color: #f8fafc;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+}
+
+.card {
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    background: rgba(20, 30, 48, 0.75);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.imageContainer {
+    height: 170px;
+    background: #1f2937;
+}
+
+.image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.imageFallback {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 2.5rem;
+}
+
+.cardBody {
+    padding: 1.25rem;
+}
+
+.cardHeading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.cardHeading h3 {
+    margin: 0;
+    color: #f8fafc;
+    font-size: 1.2rem;
+}
+
+.statusBadge {
+    flex-shrink: 0;
+    border-radius: 999px;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.statusYes {
+    background: rgba(34, 197, 94, 0.18);
+    color: #86efac;
+}
+
+.statusMaybe {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fcd34d;
+}
+
+.statusNo {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+}
+
+.details {
+    margin: 1rem 0;
+}
+
+.details div {
+    display: grid;
+    grid-template-columns: 75px 1fr;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.details dt {
+    color: #67e8f9;
+    font-size: 0.85rem;
+}
+
+.details dd,
+.description {
+    margin: 0;
+    color: #cbd5e1;
+}
+
+.description {
+    margin-bottom: 1rem;
+}
+
+.emptyState,
+.statePanel {
+    border: 1px solid rgba(0, 212, 255, 0.25);
+    border-radius: 12px;
+    padding: 1.5rem;
+    background: rgba(0, 212, 255, 0.08);
+    color: #cbd5e1;
+}
+
+.statePanel {
+    max-width: 600px;
+    margin: 5rem auto;
+    text-align: center;
+}
+
+.statePanel p {
+    margin: 0.75rem 0;
+}
+
+@media (max-width: 600px) {
+    .dashboard {
+        padding: 2rem 1rem 4rem;
+    }
+}

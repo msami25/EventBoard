@@ -13,6 +13,8 @@ import AdminUsers from "./pages/admin/AdminUsers";
 import AdminCategories from "./pages/admin/AdminCategories";
 import AdminRsvps from "./pages/admin/AdminRsvps";
 import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import UserDashboard from './pages/dashboard/UserDashboard';
 
 import { Toaster } from 'react-hot-toast';
 
@@ -28,6 +30,9 @@ function App() {
             <Route path="/event/:id" element={<EventDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<UserDashboard />} />
+            </Route>
           </Route>
 
           {/* Protected Admin Routes */}

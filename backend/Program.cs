@@ -43,6 +43,7 @@ builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IRsvpService, RsvpService>();
+builder.Services.AddScoped<IUserDashboardService, UserDashboardService>();
 
 // Register token blacklist service (in-memory)
 builder.Services.AddSingleton<ITokenBlacklist, InMemoryTokenBlacklist>();

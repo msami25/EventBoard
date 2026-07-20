@@ -24,6 +24,7 @@ const PublicNavbar = () => {
                     
                     {auth?.user ? (
                         <>
+                            <Link to="/dashboard" className={styles.link}>My Dashboard</Link>
                             {isAdmin && (
                                 <Link to="/admin" className={styles.link}>Dashboard</Link>
                             )}
