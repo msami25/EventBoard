@@ -36,7 +36,7 @@ function EventList() {
 
   if (loading) {
     return (
-      <div className="container d-flex justify-content-center align-items-center" style={{ minHeight: "60vh" }}>
+      <div className="container-fluid event-list-shell d-flex justify-content-center align-items-center" style={{ minHeight: "60vh" }}>
         <div className="text-center">
           <div className="spinner-border" role="status"></div>
           <p className="mt-3" style={{ color: "#6b7280", fontWeight: "500" }}>
@@ -49,7 +49,7 @@ function EventList() {
 
   if (error) {
     return (
-      <div className="container py-5">
+      <div className="container-fluid event-list-shell py-5">
         <div className="alert alert-danger">
           {error}
         </div>
@@ -58,7 +58,7 @@ function EventList() {
   }
 
   return (
-    <div className="container py-5">
+    <div className="container-fluid event-list-shell py-5">
       {/* Header */}
       <div className="text-center mb-5">
         <h1 className="page-title">Event Board</h1>
@@ -98,7 +98,7 @@ function EventList() {
         <div className="row g-4">
           {filteredEvents.map((event) => (
             <div
-              className="col-lg-4 col-md-6"
+              className="col-12 col-md-6 col-xl-4 col-xxl-3"
               key={event.id}
             >
               <div className="card event-card">

@@ -53,6 +53,36 @@ public class AdminUsersApiTests
     }
 
     [Fact]
+    public async Task LegacyPublicUserCreationEndpoint_DoesNotExist()
+    {
+        await using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/users", new
+        {
+            userName = "attacker",
+            email = "attacker@example.com",
+            passwordHash = "controlled",
+            role = "Admin"
+        });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task NormalUser_CannotChangeAnotherUsersRole()
+    {
+        await using var factory = new CustomWebApplicationFactory();
+        using var client = CreateClient(factory, "User");
+
+        var response = await client.PatchAsJsonAsync(
+            $"/api/admin/users/{TestDataFactory.SecondUserId}/role",
+            new { role = "Admin" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Admin_CanPromoteAndDemoteUser_AndChangePersists()
     {
         await using var factory = new CustomWebApplicationFactory();

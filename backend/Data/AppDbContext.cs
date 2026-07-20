@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<EventRsvp> EventRsvps { get; set; }
     public DbSet<EventFavorite> EventFavorites { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<RevokedAccessToken> RevokedAccessTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -140,6 +141,17 @@ public class AppDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(rt => rt.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RevokedAccessToken>(entity =>
+        {
+            entity.HasKey(token => token.Id);
+            entity.Property(token => token.JwtId)
+                  .IsRequired()
+                  .HasMaxLength(128);
+            entity.HasIndex(token => token.JwtId)
+                  .IsUnique();
+            entity.HasIndex(token => token.ExpiresAt);
         });
     }
 }

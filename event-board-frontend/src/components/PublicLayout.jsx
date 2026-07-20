@@ -3,9 +3,9 @@ import PublicNavbar from './PublicNavbar';
 
 const PublicLayout = () => {
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+        <div className="public-layout">
             <PublicNavbar />
-            <main style={{ flex: 1 }}>
+            <main className="public-main">
                 <Outlet />
             </main>
         </div>

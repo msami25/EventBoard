@@ -10,4 +10,12 @@ public interface IRefreshTokenRepository
     Task<List<RefreshToken>> GetActiveRefreshTokensForUserAsync(Guid userId);
     Task UpdateRefreshTokenAsync(RefreshToken refreshToken);
     Task<bool> RevokeAllUserTokensAsync(Guid userId);
+    Task RevokeByTokenAsync(
+        string token,
+        string reason,
+        CancellationToken cancellationToken = default);
+    Task MarkActiveTokensRevokedAsync(
+        Guid userId,
+        string reason,
+        CancellationToken cancellationToken = default);
 }

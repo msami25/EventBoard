@@ -1,6 +1,8 @@
 using EventBoard.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace EventBoard.Api.Controllers;
 
@@ -178,13 +180,24 @@ public class AuthController : ControllerBase
     [HttpPost("logout")]
     public async Task<ActionResult<LogoutResponse>> Logout()
     {
-        // Get access token from Authorization header
-        var authHeader = Request.Headers["Authorization"].FirstOrDefault();
-        var accessToken = authHeader?.StartsWith("Bearer ") == true
-            ? authHeader.Substring("Bearer ".Length).Trim()
-            : string.Empty;
+        var jwtId = User.FindFirstValue(JwtRegisteredClaimNames.Jti);
+        var expirationClaim = User.FindFirstValue(JwtRegisteredClaimNames.Exp);
+        if (string.IsNullOrWhiteSpace(jwtId) ||
+            !long.TryParse(expirationClaim, out var expirationSeconds))
+        {
+            return BadRequest(new LogoutResponse
+            {
+                Success = false,
+                Message = "The access token cannot be revoked."
+            });
+        }
 
-        var response = await _authService.LogoutAsync(accessToken);
+        var refreshToken = Request.Cookies[RefreshTokenCookieName];
+        var response = await _authService.LogoutAsync(
+            jwtId,
+            DateTimeOffset.FromUnixTimeSeconds(expirationSeconds).UtcDateTime,
+            refreshToken,
+            HttpContext.RequestAborted);
 
         if (response.Success)
         {
@@ -196,4 +209,3 @@ public class AuthController : ControllerBase
     }
 }
 
-  

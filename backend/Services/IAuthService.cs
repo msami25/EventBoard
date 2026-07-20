@@ -8,7 +8,11 @@ public interface IAuthService
     Task<AuthResponse> RegisterAsync(RegisterRequest request);
     Task<AuthResponse> LoginAsync(LoginRequest request);
     Task<AuthResponse> RefreshTokenAsync(RefreshTokenRequest request);
-    Task<LogoutResponse> LogoutAsync(string accessToken);
+    Task<LogoutResponse> LogoutAsync(
+        string jwtId,
+        DateTime accessTokenExpiresAt,
+        string? refreshToken,
+        CancellationToken cancellationToken = default);
 }
 
 public class RegisterRequest

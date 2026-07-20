@@ -83,4 +83,33 @@ public class SecurityResponseTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Reports_RejectNormalUsers()
+    {
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Test", "User");
+
+        var response = await _client.GetAsync(
+            "/api/reports/rsvp-tallies?startDate=2026-01-01&endDate=2026-12-31");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reports_ReturnSafeTalliesToAdmins()
+    {
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Test", "Admin");
+
+        var response = await _client.GetAsync(
+            "/api/reports/rsvp-tallies?startDate=2026-01-01&endDate=2026-12-31");
+
+        response.EnsureSuccessStatusCode();
+        var json = (await response.Content.ReadAsStringAsync()).ToLowerInvariant();
+        Assert.Contains("rsvpcount", json);
+        Assert.DoesNotContain("passwordhash", json);
+        Assert.DoesNotContain("refreshtoken", json);
+        Assert.DoesNotContain("authenticationversion", json);
+    }
 }

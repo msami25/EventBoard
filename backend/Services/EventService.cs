@@ -1,44 +1,100 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using EventBoard.Api.Dtos;
 using EventBoard.Api.Interfaces;
-using EventBoard.Api.Models;
 
 namespace EventBoard.Api.Services;
 
-public class EventService
+public sealed class EventService : IEventService
 {
     private readonly IEventRepository _eventRepository;
+    private readonly ICategoryRepository _categoryRepository;
 
-    public EventService(IEventRepository eventRepository)
+    public EventService(
+        IEventRepository eventRepository,
+        ICategoryRepository categoryRepository)
     {
         _eventRepository = eventRepository;
+        _categoryRepository = categoryRepository;
     }
 
-    public async Task<Event> CreateEventAsync(Event @event)
+    public async Task<IReadOnlyList<EventResponseDto>> GetAllAsync(
+        CancellationToken cancellationToken = default)
     {
+        var events = await _eventRepository.GetAllAsync(cancellationToken);
+        return events.Select(EventResponseDto.FromEntity).ToList();
+    }
+
+    public async Task<EventResponseDto?> GetByIdAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var @event = await _eventRepository.GetByIdAsync(id, cancellationToken);
+        return @event == null ? null : EventResponseDto.FromEntity(@event);
+    }
+
+    public async Task<EventMutationResult> UpdateAsync(
+        int id,
+        UpdateEventRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var @event = await _eventRepository.GetTrackedByIdAsync(id, cancellationToken);
         if (@event == null)
-            throw new ArgumentNullException(nameof(@event));
-
-        return await _eventRepository.AddAsync(@event);
-    }
-
-    public async Task<List<Event>> GetAllEventsAsync()
-    {
-        return await _eventRepository.GetAllAsync();
-    }
-
-    public async Task<Event?> GetEventByIdAsync(int id)
-    {
-        return await _eventRepository.GetByIdAsync(id);
-    }
-
-    public async Task DeleteEventAsync(int id)
-    {
-        var @event = await _eventRepository.GetByIdAsync(id);
-        if (@event != null)
         {
-            await _eventRepository.DeleteAsync(@event);
+            return new(EventMutationOutcome.NotFound);
         }
+
+        if (await _categoryRepository.GetByIdAsync(request.CategoryId, cancellationToken) == null)
+        {
+            return new(
+                EventMutationOutcome.InvalidCategory,
+                "The selected category does not exist.");
+        }
+
+        @event.Title = request.Title!.Trim();
+        @event.Description = request.Description?.Trim();
+        @event.Date = request.Date;
+        @event.Location = request.Location?.Trim();
+        @event.CategoryId = request.CategoryId;
+        await _eventRepository.SaveChangesAsync(cancellationToken);
+        return new(EventMutationOutcome.Success);
+    }
+
+    public async Task<bool> DeleteAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var @event = await _eventRepository.GetTrackedByIdAsync(id, cancellationToken);
+        if (@event == null)
+        {
+            return false;
+        }
+
+        await _eventRepository.DeleteAsync(@event, cancellationToken);
+        return true;
+    }
+
+    public async Task<EventLocationResult> GetLocationAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var @event = await _eventRepository.GetByIdAsync(id, cancellationToken);
+        return @event == null
+            ? new EventLocationResult(false)
+            : new EventLocationResult(true, @event.Location);
+    }
+
+    public async Task<bool> UpdateImagePathAsync(
+        int id,
+        string imagePath,
+        CancellationToken cancellationToken = default)
+    {
+        var @event = await _eventRepository.GetTrackedByIdAsync(id, cancellationToken);
+        if (@event == null)
+        {
+            return false;
+        }
+
+        @event.ImagePath = imagePath;
+        await _eventRepository.SaveChangesAsync(cancellationToken);
+        return true;
     }
 }

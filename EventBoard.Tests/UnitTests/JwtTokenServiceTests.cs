@@ -39,6 +39,22 @@ public class JwtTokenServiceTests
         var parsedToken = new JwtSecurityTokenHandler().ReadJwtToken(token);
         Assert.Equal("0", parsedToken.Claims.Single(claim =>
             claim.Type == JwtTokenService.AuthenticationVersionClaim).Value);
+        Assert.False(string.IsNullOrWhiteSpace(parsedToken.Id));
+    }
+
+    [Fact]
+    public void GenerateAccessToken_UsesUniqueJwtIds()
+    {
+        _configMock.Setup(c => c["Jwt:SecretKey"]).Returns("ThisIsAVeryLongSecretKeyForTestingPurposes12345");
+        _configMock.Setup(c => c["Jwt:Issuer"]).Returns("TestIssuer");
+        _configMock.Setup(c => c["Jwt:Audience"]).Returns("TestAudience");
+        var service = new JwtTokenService(_configMock.Object, _loggerMock.Object);
+        var user = new User { Id = Guid.NewGuid(), Email = "test@example.com", Role = "User" };
+
+        var first = new JwtSecurityTokenHandler().ReadJwtToken(service.GenerateAccessToken(user));
+        var second = new JwtSecurityTokenHandler().ReadJwtToken(service.GenerateAccessToken(user));
+
+        Assert.NotEqual(first.Id, second.Id);
     }
 
     [Fact]

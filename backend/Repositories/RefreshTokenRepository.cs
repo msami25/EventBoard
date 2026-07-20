@@ -62,4 +62,47 @@ public class RefreshTokenRepository : IRefreshTokenRepository
 
         return true;
     }
+
+    public async Task RevokeByTokenAsync(
+        string token,
+        string reason,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return;
+        }
+
+        var storedToken = await _context.RefreshTokens.SingleOrDefaultAsync(
+            candidate => candidate.Token == token,
+            cancellationToken);
+
+        if (storedToken == null || storedToken.IsRevoked)
+        {
+            return;
+        }
+
+        storedToken.RevokedAt = DateTime.UtcNow;
+        storedToken.RevokeReason = reason;
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task MarkActiveTokensRevokedAsync(
+        Guid userId,
+        string reason,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+        var tokens = await _context.RefreshTokens
+            .Where(token => token.UserId == userId &&
+                            token.RevokedAt == null &&
+                            token.ExpiresAt > now)
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in tokens)
+        {
+            token.RevokedAt = now;
+            token.RevokeReason = reason;
+        }
+    }
 }

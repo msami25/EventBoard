@@ -1,8 +1,6 @@
-using System.Data;
-using EventBoard.Api.Data;
 using EventBoard.Api.Dtos;
 using EventBoard.Api.Models;
-using Microsoft.EntityFrameworkCore;
+using EventBoard.Api.Repositories;
 
 namespace EventBoard.Api.Services;
 
@@ -10,32 +8,25 @@ public sealed class AdminUserService : IAdminUserService
 {
     private const string AdminRole = "Admin";
     private const string UserRole = "User";
-    private readonly AppDbContext _context;
+    private readonly IUserRepository _userRepository;
+    private readonly IRefreshTokenRepository _refreshTokenRepository;
 
-    public AdminUserService(AppDbContext context)
+    public AdminUserService(
+        IUserRepository userRepository,
+        IRefreshTokenRepository refreshTokenRepository)
     {
-        _context = context;
+        _userRepository = userRepository;
+        _refreshTokenRepository = refreshTokenRepository;
     }
 
     public async Task<IReadOnlyList<AdminUserResponseDto>> GetUsersAsync(
         CancellationToken cancellationToken = default)
     {
-        return await _context.Users
-            .AsNoTracking()
-            .OrderBy(user => user.UserName)
-            .ThenBy(user => user.Email)
-            .Select(user => new AdminUserResponseDto
-            {
-                Id = user.Id,
-                UserName = user.UserName,
-                Email = user.Email,
-                Role = user.Role,
-                IsDisabled = user.IsDisabled
-            })
-            .ToListAsync(cancellationToken);
+        var users = await _userRepository.GetAllAsync(cancellationToken);
+        return users.Select(MapUser).ToList();
     }
 
-    public async Task<AdminUserUpdateResult> UpdateRoleAsync(
+    public Task<AdminUserUpdateResult> UpdateRoleAsync(
         Guid userId,
         string? role,
         CancellationToken cancellationToken = default)
@@ -43,125 +34,105 @@ public sealed class AdminUserService : IAdminUserService
         var normalizedRole = NormalizeRole(role);
         if (normalizedRole == null)
         {
-            return new(AdminUserUpdateOutcome.Invalid, Message: "Role must be User or Admin.");
+            return Task.FromResult(new AdminUserUpdateResult(
+                AdminUserUpdateOutcome.Invalid,
+                Message: "Role must be User or Admin."));
         }
 
-        await using var transaction = _context.Database.IsRelational()
-            ? await _context.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
-                cancellationToken)
-            : null;
-
-        var user = await _context.Users.SingleOrDefaultAsync(
-            candidate => candidate.Id == userId,
+        return _userRepository.ExecuteInSerializableTransactionAsync(
+            transactionToken => UpdateRoleCoreAsync(
+                userId,
+                normalizedRole,
+                transactionToken),
             cancellationToken);
-        if (user == null)
-        {
-            return new(AdminUserUpdateOutcome.NotFound);
-        }
-
-        if (user.Role == normalizedRole)
-        {
-            return new(AdminUserUpdateOutcome.Success, MapUser(user));
-        }
-
-        if (user.Role == AdminRole && !user.IsDisabled && normalizedRole != AdminRole &&
-            !await HasAnotherEnabledAdminAsync(user.Id, cancellationToken))
-        {
-            return new(
-                AdminUserUpdateOutcome.Conflict,
-                Message: "The final enabled administrator cannot be demoted.");
-        }
-
-        user.Role = normalizedRole;
-        user.AuthenticationVersion++;
-        await RevokeActiveRefreshTokensAsync(user.Id, "User role changed", cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
-        if (transaction != null)
-        {
-            await transaction.CommitAsync(cancellationToken);
-        }
-
-        return new(AdminUserUpdateOutcome.Success, MapUser(user));
     }
 
-    public async Task<AdminUserUpdateResult> UpdateStatusAsync(
+    public Task<AdminUserUpdateResult> UpdateStatusAsync(
         Guid userId,
         bool? isDisabled,
         CancellationToken cancellationToken = default)
     {
         if (!isDisabled.HasValue)
         {
-            return new(AdminUserUpdateOutcome.Invalid, Message: "Account status is required.");
+            return Task.FromResult(new AdminUserUpdateResult(
+                AdminUserUpdateOutcome.Invalid,
+                Message: "Account status is required."));
         }
 
-        await using var transaction = _context.Database.IsRelational()
-            ? await _context.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
-                cancellationToken)
-            : null;
-
-        var user = await _context.Users.SingleOrDefaultAsync(
-            candidate => candidate.Id == userId,
+        return _userRepository.ExecuteInSerializableTransactionAsync(
+            transactionToken => UpdateStatusCoreAsync(
+                userId,
+                isDisabled.Value,
+                transactionToken),
             cancellationToken);
+    }
+
+    private async Task<AdminUserUpdateResult> UpdateRoleCoreAsync(
+        Guid userId,
+        string role,
+        CancellationToken cancellationToken)
+    {
+        var user = await _userRepository.GetTrackedByIdAsync(userId, cancellationToken);
         if (user == null)
         {
             return new(AdminUserUpdateOutcome.NotFound);
         }
 
-        if (user.IsDisabled == isDisabled.Value)
+        if (user.Role == role)
         {
             return new(AdminUserUpdateOutcome.Success, MapUser(user));
         }
 
-        if (isDisabled.Value && user.Role == AdminRole && !user.IsDisabled &&
-            !await HasAnotherEnabledAdminAsync(user.Id, cancellationToken))
+        if (user.Role == AdminRole && !user.IsDisabled && role != AdminRole &&
+            !await _userRepository.HasAnotherEnabledAdminAsync(user.Id, cancellationToken))
+        {
+            return new(
+                AdminUserUpdateOutcome.Conflict,
+                Message: "The final enabled administrator cannot be demoted.");
+        }
+
+        user.Role = role;
+        user.AuthenticationVersion++;
+        await _refreshTokenRepository.MarkActiveTokensRevokedAsync(
+            user.Id,
+            "User role changed",
+            cancellationToken);
+        await _userRepository.SaveChangesAsync(cancellationToken);
+        return new(AdminUserUpdateOutcome.Success, MapUser(user));
+    }
+
+    private async Task<AdminUserUpdateResult> UpdateStatusCoreAsync(
+        Guid userId,
+        bool isDisabled,
+        CancellationToken cancellationToken)
+    {
+        var user = await _userRepository.GetTrackedByIdAsync(userId, cancellationToken);
+        if (user == null)
+        {
+            return new(AdminUserUpdateOutcome.NotFound);
+        }
+
+        if (user.IsDisabled == isDisabled)
+        {
+            return new(AdminUserUpdateOutcome.Success, MapUser(user));
+        }
+
+        if (isDisabled && user.Role == AdminRole && !user.IsDisabled &&
+            !await _userRepository.HasAnotherEnabledAdminAsync(user.Id, cancellationToken))
         {
             return new(
                 AdminUserUpdateOutcome.Conflict,
                 Message: "The final enabled administrator cannot be disabled.");
         }
 
-        user.IsDisabled = isDisabled.Value;
+        user.IsDisabled = isDisabled;
         user.AuthenticationVersion++;
-        await RevokeActiveRefreshTokensAsync(user.Id, "User account status changed", cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
-        if (transaction != null)
-        {
-            await transaction.CommitAsync(cancellationToken);
-        }
-
-        return new(AdminUserUpdateOutcome.Success, MapUser(user));
-    }
-
-    private Task<bool> HasAnotherEnabledAdminAsync(
-        Guid excludedUserId,
-        CancellationToken cancellationToken)
-    {
-        return _context.Users.AnyAsync(
-            user => user.Id != excludedUserId &&
-                    user.Role == AdminRole &&
-                    !user.IsDisabled,
+        await _refreshTokenRepository.MarkActiveTokensRevokedAsync(
+            user.Id,
+            "User account status changed",
             cancellationToken);
-    }
-
-    private async Task RevokeActiveRefreshTokensAsync(
-        Guid userId,
-        string reason,
-        CancellationToken cancellationToken)
-    {
-        var now = DateTime.UtcNow;
-        var tokens = await _context.RefreshTokens
-            .Where(token => token.UserId == userId &&
-                            token.RevokedAt == null &&
-                            token.ExpiresAt > now)
-            .ToListAsync(cancellationToken);
-
-        foreach (var token in tokens)
-        {
-            token.RevokedAt = now;
-            token.RevokeReason = reason;
-        }
+        await _userRepository.SaveChangesAsync(cancellationToken);
+        return new(AdminUserUpdateOutcome.Success, MapUser(user));
     }
 
     private static string? NormalizeRole(string? role)

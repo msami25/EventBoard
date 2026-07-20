@@ -1,10 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using EventBoard.Api.Data;
 using EventBoard.Api.Dtos;
 using EventBoard.Api.Interfaces;
-using EventBoard.Api.Models;
 using EventBoard.Api.Services;
 using System.Security.Claims;
 
@@ -14,20 +11,20 @@ namespace EventBoard.Api.Controllers;
 [ApiController]
 public class EventsController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly IEventService _eventService;
     private readonly IEventCreationService _eventCreationService;
     private readonly IFileStorageService _fileStorageService;
     private readonly IWeatherService _weatherService;
     private readonly ILogger<EventsController> _logger;
 
     public EventsController(
-        AppDbContext context,
+        IEventService eventService,
         IEventCreationService eventCreationService,
         IFileStorageService fileStorageService,
         IWeatherService weatherService,
         ILogger<EventsController> logger)
     {
-        _context = context;
+        _eventService = eventService;
         _eventCreationService = eventCreationService;
         _fileStorageService = fileStorageService;
         _weatherService = weatherService;
@@ -36,28 +33,24 @@ public class EventsController : ControllerBase
 
     // GET: api/Events
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<EventResponseDto>>> GetEvents()
+    public async Task<ActionResult<IReadOnlyList<EventResponseDto>>> GetEvents(
+        CancellationToken cancellationToken)
     {
-        var events = await _context.Events
-            .Include(e => e.Organizer)
-            .Include(e => e.Category)
-            .ToListAsync();
-        return Ok(events.Select(EventResponseDto.FromEntity));
+        return Ok(await _eventService.GetAllAsync(cancellationToken));
     }
 
     // GET: api/Events/5
     [HttpGet("{id}")]
-    public async Task<ActionResult<EventResponseDto>> GetEvent(int id)
+    public async Task<ActionResult<EventResponseDto>> GetEvent(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var @event = await _context.Events
-            .Include(e => e.Organizer)
-            .Include(e => e.Category)
-            .FirstOrDefaultAsync(e => e.Id == id);
+        var @event = await _eventService.GetByIdAsync(id, cancellationToken);
         if (@event == null)
         {
             return NotFound();
         }
-        return Ok(EventResponseDto.FromEntity(@event));
+        return Ok(@event);
     }
 
     // POST: api/Events
@@ -99,55 +92,31 @@ public class EventsController : ControllerBase
     // PUT: api/Events/5
     [HttpPut("{id}")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> PutEvent(int id, Event @event)
+    public async Task<IActionResult> PutEvent(
+        int id,
+        UpdateEventRequestDto request,
+        CancellationToken cancellationToken)
     {
-        if (id != @event.Id)
+        var result = await _eventService.UpdateAsync(id, request, cancellationToken);
+        return result.Outcome switch
         {
-            return BadRequest("ID mismatch");
-        }
-
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
-        _context.Entry(@event).State = EntityState.Modified;
-
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException) when (!_context.Events.Any(e => e.Id == id))
-        {
-            return NotFound();
-        }
-
-        return NoContent();
+            EventMutationOutcome.Success => NoContent(),
+            EventMutationOutcome.NotFound => NotFound(),
+            EventMutationOutcome.InvalidCategory => BadRequest(new { message = result.Message }),
+            _ => StatusCode(StatusCodes.Status500InternalServerError)
+        };
     }
 
     // DELETE: api/Events/5
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> DeleteEvent(int id)
+    public async Task<IActionResult> DeleteEvent(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var @event = await _context.Events.FindAsync(id);
-        if (@event == null)
-        {
-            return NotFound();
-        }
-
-        // Manually delete EventFavorites to prevent foreign key constraint violations
-        // because the relationship has OnDelete(DeleteBehavior.NoAction) in EF Core.
-        var favorites = await _context.EventFavorites.Where(f => f.EventId == id).ToListAsync();
-        if (favorites.Any())
-        {
-            _context.EventFavorites.RemoveRange(favorites);
-        }
-
-        _context.Events.Remove(@event);
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        return await _eventService.DeleteAsync(id, cancellationToken)
+            ? NoContent()
+            : NotFound();
     }
 
     // ───────────────────── Image Upload ─────────────────────
@@ -158,16 +127,17 @@ public class EventsController : ControllerBase
     /// </summary>
     [HttpPost("{id}/upload-image")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UploadEventImage(int id, [FromForm] IFormFile? file)
+    public async Task<IActionResult> UploadEventImage(
+        int id,
+        [FromForm] IFormFile? file,
+        CancellationToken cancellationToken)
     {
         if (file == null)
         {
             return BadRequest(new { message = "No file was received by the server." });
         }
 
-        // Find the event
-        var @event = await _context.Events.FindAsync(id);
-        if (@event == null)
+        if (await _eventService.GetByIdAsync(id, cancellationToken) == null)
         {
             return NotFound(new { message = $"Event with ID {id} not found." });
         }
@@ -181,9 +151,14 @@ public class EventsController : ControllerBase
             return BadRequest(new { message = result.ErrorMessage });
         }
 
-        // Update the event's ImagePath
-        @event.ImagePath = result.FilePath;
-        await _context.SaveChangesAsync();
+        if (!await _eventService.UpdateImagePathAsync(
+                id,
+                result.FilePath!,
+                cancellationToken))
+        {
+            await _fileStorageService.DeleteFileAsync(result.FilePath!);
+            return NotFound(new { message = $"Event with ID {id} not found." });
+        }
 
         _logger.LogInformation("Image uploaded for Event {EventId}: {ImagePath}", id, result.FilePath);
 
@@ -201,36 +176,38 @@ public class EventsController : ControllerBase
     /// Returns a graceful message if weather data is unavailable.
     /// </summary>
     [HttpGet("{id}/weather")]
-    public async Task<IActionResult> GetEventWeather(int id)
+    public async Task<IActionResult> GetEventWeather(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var @event = await _context.Events.FindAsync(id);
-        if (@event == null)
+        var eventLocation = await _eventService.GetLocationAsync(id, cancellationToken);
+        if (!eventLocation.Found)
         {
             return NotFound(new { message = $"Event with ID {id} not found." });
         }
 
-        if (string.IsNullOrWhiteSpace(@event.Location))
+        if (string.IsNullOrWhiteSpace(eventLocation.Location))
         {
             return BadRequest(new { message = "This event does not have a location set." });
         }
 
-        var weather = await _weatherService.GetWeatherAsync(@event.Location);
+        var weather = await _weatherService.GetWeatherAsync(eventLocation.Location);
 
         if (weather == null)
         {
-            _logger.LogWarning("Weather data unavailable for Event {EventId}, Location: {Location}", id, @event.Location);
+            _logger.LogWarning("Weather data unavailable for Event {EventId}, Location: {Location}", id, eventLocation.Location);
             return Ok(new
             {
                 message = "Weather information is currently unavailable.",
                 eventId = id,
-                location = @event.Location
+                location = eventLocation.Location
             });
         }
 
         return Ok(new
         {
             eventId = id,
-            location = @event.Location,
+            location = eventLocation.Location,
             weather
         });
     }

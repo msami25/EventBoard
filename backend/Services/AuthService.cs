@@ -9,20 +9,20 @@ public class AuthService : IAuthService
     private readonly IUserRepository _userRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IJwtTokenService _jwtTokenService;
-    private readonly ITokenBlacklist _tokenBlacklist;
+    private readonly IRevokedAccessTokenRepository _revokedAccessTokenRepository;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         IUserRepository userRepository,
         IRefreshTokenRepository refreshTokenRepository,
         IJwtTokenService jwtTokenService,
-        ITokenBlacklist tokenBlacklist,
+        IRevokedAccessTokenRepository revokedAccessTokenRepository,
         ILogger<AuthService> logger)
     {
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _jwtTokenService = jwtTokenService;
-        _tokenBlacklist = tokenBlacklist;
+        _revokedAccessTokenRepository = revokedAccessTokenRepository;
         _logger = logger;
     }
 
@@ -82,7 +82,7 @@ public class AuthService : IAuthService
 
             await _refreshTokenRepository.AddRefreshTokenAsync(refreshToken);
 
-            _logger.LogInformation($"User registered successfully: {user.Email}");
+            _logger.LogInformation("User registered successfully for {Email}.", user.Email);
 
             return new AuthResponse
             {
@@ -103,7 +103,7 @@ public class AuthService : IAuthService
         }
         catch (Exception ex)
         {
-            _logger.LogError($"Error during registration: {ex.Message}");
+            _logger.LogError(ex, "Error during registration.");
             return new AuthResponse
             {
                 Success = false,
@@ -171,7 +171,7 @@ public class AuthService : IAuthService
 
             await _refreshTokenRepository.AddRefreshTokenAsync(refreshToken);
 
-            _logger.LogInformation($"User logged in successfully: {user.Email}");
+            _logger.LogInformation("User logged in successfully for {Email}.", user.Email);
 
             return new AuthResponse
             {
@@ -192,7 +192,7 @@ public class AuthService : IAuthService
         }
         catch (Exception ex)
         {
-            _logger.LogError($"Error during login: {ex.Message}");
+            _logger.LogError(ex, "Error during login.");
             return new AuthResponse
             {
                 Success = false,
@@ -263,7 +263,7 @@ public class AuthService : IAuthService
             };
             await _refreshTokenRepository.AddRefreshTokenAsync(newRefreshToken);
 
-            _logger.LogInformation($"Tokens refreshed for user: {user.Email}");
+            _logger.LogInformation("Tokens refreshed for {Email}.", user.Email);
 
             return new AuthResponse
             {
@@ -284,7 +284,7 @@ public class AuthService : IAuthService
         }
         catch (Exception ex)
         {
-            _logger.LogError($"Error refreshing tokens: {ex.Message}");
+            _logger.LogError(ex, "Error refreshing tokens.");
             return new AuthResponse
             {
                 Success = false,
@@ -293,24 +293,33 @@ public class AuthService : IAuthService
         }
     }
 
-    public async Task<LogoutResponse> LogoutAsync(string accessToken)
+    public async Task<LogoutResponse> LogoutAsync(
+        string jwtId,
+        DateTime accessTokenExpiresAt,
+        string? refreshToken,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(accessToken))
+            if (string.IsNullOrWhiteSpace(jwtId))
             {
                 return new LogoutResponse
                 {
                     Success = false,
-                    Message = "Access token is required for logout."
+                    Message = "The access token identity is invalid."
                 };
             }
 
-            // Add access token to blacklist (set to expire same as access token: 15 min from issue)
-            var expiresAt = _jwtTokenService.GetAccessTokenExpirationDate();
-            await _tokenBlacklist.BlacklistTokenAsync(accessToken, expiresAt);
+            await _revokedAccessTokenRepository.RevokeAsync(
+                jwtId,
+                accessTokenExpiresAt,
+                cancellationToken);
+            await _refreshTokenRepository.RevokeByTokenAsync(
+                refreshToken ?? string.Empty,
+                "User logout",
+                cancellationToken);
 
-            _logger.LogInformation("User logged out successfully. Access token blacklisted.");
+            _logger.LogInformation("User logged out and active credentials were revoked.");
 
             return new LogoutResponse
             {
@@ -320,7 +329,7 @@ public class AuthService : IAuthService
         }
         catch (Exception ex)
         {
-            _logger.LogError($"Error during logout: {ex.Message}");
+            _logger.LogError(ex, "Error during logout.");
             return new LogoutResponse
             {
                 Success = false,

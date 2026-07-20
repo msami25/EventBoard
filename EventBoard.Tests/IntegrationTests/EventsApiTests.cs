@@ -40,6 +40,7 @@ public class EventsApiTests : IClassFixture<CustomWebApplicationFactory>
         // Assert
         response.EnsureSuccessStatusCode();
         var result = await response.Content.ReadFromJsonAsync<Event>();
+        Assert.NotNull(result);
         Assert.Equal(1, result.Id);
     }
 

@@ -40,16 +40,20 @@ builder.Services.AddControllers()
 // Register repositories and services
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+builder.Services.AddScoped<IRevokedAccessTokenRepository, RevokedAccessTokenRepository>();
+builder.Services.AddScoped<IEventRepository, EventRepository>();
+builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+builder.Services.AddScoped<IReportRepository, ReportRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IRsvpService, RsvpService>();
 builder.Services.AddScoped<IUserDashboardService, UserDashboardService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAdminStatisticsService, AdminStatisticsService>();
 builder.Services.AddScoped<IEventCreationService, EventCreationService>();
-
-// Register token blacklist service (in-memory)
-builder.Services.AddSingleton<ITokenBlacklist, InMemoryTokenBlacklist>();
 
 // Register file storage service
 builder.Services.AddScoped<IFileStorageService, FileStorageService>();
@@ -112,12 +116,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             OnTokenValidated = async context =>
             {
-                var tokenBlacklist = context.HttpContext.RequestServices.GetRequiredService<ITokenBlacklist>();
-                var token = context.SecurityToken?.ToString() ?? string.Empty;
-
-                if (!string.IsNullOrEmpty(token) && await tokenBlacklist.IsTokenBlacklistedAsync(token))
+                var jwtId = context.Principal?.FindFirstValue("jti");
+                if (string.IsNullOrWhiteSpace(jwtId))
                 {
-                    context.Fail("Token has been revoked.");
+                    context.Fail("Invalid access token identity.");
+                    return;
+                }
+
+                var revokedTokenRepository = context.HttpContext.RequestServices
+                    .GetRequiredService<IRevokedAccessTokenRepository>();
+                if (await revokedTokenRepository.IsRevokedAsync(
+                        jwtId,
+                        context.HttpContext.RequestAborted))
+                {
+                    context.Fail("This access token has been revoked.");
                     return;
                 }
 
@@ -132,10 +144,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     return;
                 }
 
-                var dbContext = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-                var user = await dbContext.Users
-                    .AsNoTracking()
-                    .SingleOrDefaultAsync(candidate => candidate.Id == userId);
+                var userRepository = context.HttpContext.RequestServices
+                    .GetRequiredService<IUserRepository>();
+                var user = await userRepository.GetByIdAsync(
+                    userId,
+                    context.HttpContext.RequestAborted);
                 var claimedRole = context.Principal?.FindFirstValue(ClaimTypes.Role);
 
                 if (user == null ||
@@ -148,6 +161,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             }
         };
     });
+
+builder.Services.AddAuthorization();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>

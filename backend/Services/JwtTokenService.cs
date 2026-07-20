@@ -58,6 +58,7 @@ public class JwtTokenService : IJwtTokenService
             // Create claims
             var claims = new[]
             {
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.Role, user.Role),
@@ -79,13 +80,16 @@ public class JwtTokenService : IJwtTokenService
             var tokenHandler = new JwtSecurityTokenHandler();
             var token = tokenHandler.CreateToken(tokenDescriptor);
 
-            _logger.LogInformation($"Access token generated for user: {user.Email} (expires in {AccessTokenExpirationMinutes} min)");
+            _logger.LogInformation(
+                "Access token generated for {Email}; expires in {ExpirationMinutes} minutes.",
+                user.Email,
+                AccessTokenExpirationMinutes);
 
             return tokenHandler.WriteToken(token);
         }
         catch (Exception ex)
         {
-            _logger.LogError($"Error generating access token: {ex.Message}");
+            _logger.LogError(ex, "Error generating access token.");
             throw;
         }
     }
@@ -110,13 +114,15 @@ public class JwtTokenService : IJwtTokenService
                 .Replace("/", "_")
                 .TrimEnd('=');
 
-            _logger.LogInformation($"Refresh token generated (length: {refreshToken.Length})");
+            _logger.LogInformation(
+                "Refresh token generated with length {TokenLength}.",
+                refreshToken.Length);
 
             return refreshToken;
         }
         catch (Exception ex)
         {
-            _logger.LogError($"Error generating refresh token: {ex.Message}");
+            _logger.LogError(ex, "Error generating refresh token.");
             throw;
         }
     }

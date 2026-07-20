@@ -3,6 +3,7 @@ using EventBoard.Api.Dtos;
 using EventBoard.Api.Interfaces;
 using EventBoard.Api.Models;
 using EventBoard.Api.Services;
+using EventBoard.Api.Repositories;
 using EventBoard.Tests.TestHelpers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,9 @@ public class EventCreationServiceTests
 
         var storage = new RecordingStorageService();
         var service = new EventCreationService(
-            context,
+            new EventRepository(context),
+            new UserRepository(context),
+            new CategoryRepository(context),
             storage,
             NullLogger<EventCreationService>.Instance);
 

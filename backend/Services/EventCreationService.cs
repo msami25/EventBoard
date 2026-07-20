@@ -1,23 +1,28 @@
-using EventBoard.Api.Data;
 using EventBoard.Api.Dtos;
 using EventBoard.Api.Interfaces;
 using EventBoard.Api.Models;
-using Microsoft.EntityFrameworkCore;
+using EventBoard.Api.Repositories;
 
 namespace EventBoard.Api.Services;
 
 public sealed class EventCreationService : IEventCreationService
 {
-    private readonly AppDbContext _context;
+    private readonly IEventRepository _eventRepository;
+    private readonly IUserRepository _userRepository;
+    private readonly ICategoryRepository _categoryRepository;
     private readonly IFileStorageService _fileStorageService;
     private readonly ILogger<EventCreationService> _logger;
 
     public EventCreationService(
-        AppDbContext context,
+        IEventRepository eventRepository,
+        IUserRepository userRepository,
+        ICategoryRepository categoryRepository,
         IFileStorageService fileStorageService,
         ILogger<EventCreationService> logger)
     {
-        _context = context;
+        _eventRepository = eventRepository;
+        _userRepository = userRepository;
+        _categoryRepository = categoryRepository;
         _fileStorageService = fileStorageService;
         _logger = logger;
     }
@@ -27,21 +32,15 @@ public sealed class EventCreationService : IEventCreationService
         CreateEventRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var user = await _context.Users
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                candidate => candidate.Id == userId && !candidate.IsDisabled,
-                cancellationToken);
-        if (user == null)
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user == null || user.IsDisabled)
         {
             return new EventCreationResult(EventCreationOutcome.UserUnavailable);
         }
 
-        var category = await _context.Categories
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                candidate => candidate.Id == request.CategoryId,
-                cancellationToken);
+        var category = await _categoryRepository.GetByIdAsync(
+            request.CategoryId,
+            cancellationToken);
         if (category == null)
         {
             return new EventCreationResult(
@@ -77,8 +76,7 @@ public sealed class EventCreationService : IEventCreationService
 
         try
         {
-            _context.Events.Add(@event);
-            await _context.SaveChangesAsync(cancellationToken);
+            await _eventRepository.AddAsync(@event, cancellationToken);
         }
         catch (Exception exception)
         {

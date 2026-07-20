@@ -1,123 +1,126 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using Moq;
-using Xunit;
+using EventBoard.Api.Dtos;
+using EventBoard.Api.Interfaces;
 using EventBoard.Api.Models;
-using EventBoard.Api.Interfaces; // Assuming IEventRepository lives here
-using EventBoard.Api.Services;   // Assuming EventService lives here
+using EventBoard.Api.Services;
 using EventBoard.Tests.TestHelpers;
+using Moq;
 
 namespace EventBoard.Tests.UnitTests;
 
 public class EventServiceTests
 {
-    private readonly Mock<IEventRepository> _eventRepoMock;
-    private readonly EventService _sut; // System Under Test
+    private readonly Mock<IEventRepository> _eventRepository = new();
+    private readonly Mock<ICategoryRepository> _categoryRepository = new();
+    private readonly EventService _service;
 
     public EventServiceTests()
     {
-        // Arrange: Setup mock repository and inject into service
-        _eventRepoMock = new Mock<IEventRepository>();
-        _sut = new EventService(_eventRepoMock.Object);
+        _service = new EventService(
+            _eventRepository.Object,
+            _categoryRepository.Object);
     }
 
     [Fact]
-    public async Task CreateEventAsync_WithValidData_ReturnsCreatedEvent()
+    public async Task GetAllAsync_MapsEventsToSafeResponseDtos()
     {
-        // Arrange
-        var newEvent = TestDataFactory.GetValidEvent();
-        _eventRepoMock.Setup(repo => repo.AddAsync(It.IsAny<Event>()))
-                      .ReturnsAsync(newEvent);
+        var @event = TestDataFactory.GetValidEvent();
+        @event.Organizer = new User
+        {
+            Id = TestDataFactory.TestUserId,
+            UserName = "Organizer",
+            Email = "organizer@test.com",
+            PasswordHash = "secret-hash",
+            Role = "Admin"
+        };
+        _eventRepository
+            .Setup(repository => repository.GetAllAsync(CancellationToken.None))
+            .ReturnsAsync(new List<Event> { @event });
 
-        // Act
-        var result = await _sut.CreateEventAsync(newEvent);
+        var result = await _service.GetAllAsync();
 
-        // Assert
-        Assert.NotNull(result);
-        Assert.Equal(newEvent.Title, result.Title);
-        _eventRepoMock.Verify(repo => repo.AddAsync(It.IsAny<Event>()), Times.Once); // Verify method was called
+        var response = Assert.Single(result);
+        Assert.Equal(@event.Id, response.Id);
+        Assert.Equal("Organizer", response.Organizer!.UserName);
+        Assert.IsType<UserSummaryResponseDto>(response.Organizer);
     }
 
     [Fact]
-    public async Task CreateEventAsync_WithNullEvent_ThrowsArgumentNullException()
+    public async Task GetByIdAsync_MissingEvent_ReturnsNull()
     {
-        // Arrange
-        Event nullEvent = null;
+        _eventRepository
+            .Setup(repository => repository.GetByIdAsync(999, CancellationToken.None))
+            .ReturnsAsync((Event?)null);
 
-        // Act & Assert
-        await Assert.ThrowsAsync<ArgumentNullException>(() => _sut.CreateEventAsync(nullEvent));
-        _eventRepoMock.Verify(repo => repo.AddAsync(It.IsAny<Event>()), Times.Never);
+        Assert.Null(await _service.GetByIdAsync(999));
     }
 
     [Fact]
-    public async Task GetAllEventsAsync_ReturnsListOfEvents()
+    public async Task UpdateAsync_ChangesOnlyPermittedFields()
     {
-        // Arrange
-        var eventsList = new List<Event> { TestDataFactory.GetValidEvent(), TestDataFactory.GetValidEvent() };
-        _eventRepoMock.Setup(repo => repo.GetAllAsync()).ReturnsAsync(eventsList);
+        var @event = TestDataFactory.GetValidEvent();
+        var originalOrganizerId = @event.OrganizerId;
+        @event.ImagePath = "/uploads/original.png";
+        var request = new UpdateEventRequestDto
+        {
+            Title = " Updated title ",
+            Description = " Updated description ",
+            Date = DateTime.UtcNow.AddDays(20),
+            Location = " Updated location ",
+            CategoryId = 2
+        };
+        _eventRepository
+            .Setup(repository => repository.GetTrackedByIdAsync(@event.Id, CancellationToken.None))
+            .ReturnsAsync(@event);
+        _categoryRepository
+            .Setup(repository => repository.GetByIdAsync(2, CancellationToken.None))
+            .ReturnsAsync(new Category { Id = 2, Name = "Updated" });
 
-        // Act
-        var result = await _sut.GetAllEventsAsync();
+        var result = await _service.UpdateAsync(@event.Id, request);
 
-        // Assert
-        Assert.NotNull(result);
-        Assert.Equal(2, result.Count);
+        Assert.Equal(EventMutationOutcome.Success, result.Outcome);
+        Assert.Equal("Updated title", @event.Title);
+        Assert.Equal(originalOrganizerId, @event.OrganizerId);
+        Assert.Equal("/uploads/original.png", @event.ImagePath);
+        _eventRepository.Verify(
+            repository => repository.SaveChangesAsync(CancellationToken.None),
+            Times.Once);
     }
 
     [Fact]
-    public async Task GetEventByIdAsync_WithExistingId_ReturnsEvent()
+    public async Task UpdateAsync_UnsupportedCategory_IsRejected()
     {
-        // Arrange
-        var expectedEvent = TestDataFactory.GetValidEvent();
-        _eventRepoMock.Setup(repo => repo.GetByIdAsync(expectedEvent.Id)).ReturnsAsync(expectedEvent);
+        var @event = TestDataFactory.GetValidEvent();
+        _eventRepository
+            .Setup(repository => repository.GetTrackedByIdAsync(@event.Id, CancellationToken.None))
+            .ReturnsAsync(@event);
+        _categoryRepository
+            .Setup(repository => repository.GetByIdAsync(99, CancellationToken.None))
+            .ReturnsAsync((Category?)null);
 
-        // Act
-        var result = await _sut.GetEventByIdAsync(expectedEvent.Id);
+        var result = await _service.UpdateAsync(@event.Id, new UpdateEventRequestDto
+        {
+            Title = "Title",
+            Date = DateTime.UtcNow.AddDays(1),
+            CategoryId = 99
+        });
 
-        // Assert
-        Assert.NotNull(result);
-        Assert.Equal(expectedEvent.Id, result.Id);
+        Assert.Equal(EventMutationOutcome.InvalidCategory, result.Outcome);
+        _eventRepository.Verify(
+            repository => repository.SaveChangesAsync(It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
-    public async Task GetEventByIdAsync_WithNonExistingId_ReturnsNull()
+    public async Task DeleteAsync_ExistingEvent_UsesRepository()
     {
-        // Arrange
-        _eventRepoMock.Setup(repo => repo.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((Event)null);
+        var @event = TestDataFactory.GetValidEvent();
+        _eventRepository
+            .Setup(repository => repository.GetTrackedByIdAsync(@event.Id, CancellationToken.None))
+            .ReturnsAsync(@event);
 
-        // Act
-        var result = await _sut.GetEventByIdAsync(999);
-
-        // Assert
-        Assert.Null(result);
-    }
-
-    [Fact]
-    public async Task DeleteEventAsync_WithExistingId_CallsDeleteOnRepository()
-    {
-        // Arrange
-        var existingEvent = TestDataFactory.GetValidEvent();
-        _eventRepoMock.Setup(repo => repo.GetByIdAsync(existingEvent.Id)).ReturnsAsync(existingEvent);
-        _eventRepoMock.Setup(repo => repo.DeleteAsync(existingEvent)).Returns(Task.CompletedTask);
-
-        // Act
-        await _sut.DeleteEventAsync(existingEvent.Id);
-
-        // Assert
-        _eventRepoMock.Verify(repo => repo.DeleteAsync(existingEvent), Times.Once);
-    }
-
-    [Fact]
-    public async Task DeleteEventAsync_RepositoryThrowsException_ThrowsException()
-    {
-        // Arrange
-        var existingEvent = TestDataFactory.GetValidEvent();
-        _eventRepoMock.Setup(repo => repo.GetByIdAsync(existingEvent.Id)).ReturnsAsync(existingEvent);
-        _eventRepoMock.Setup(repo => repo.DeleteAsync(existingEvent)).ThrowsAsync(new Exception("Database error"));
-
-        // Act & Assert
-        var exception = await Assert.ThrowsAsync<Exception>(() => _sut.DeleteEventAsync(existingEvent.Id));
-        Assert.Equal("Database error", exception.Message);
+        Assert.True(await _service.DeleteAsync(@event.Id));
+        _eventRepository.Verify(
+            repository => repository.DeleteAsync(@event, CancellationToken.None),
+            Times.Once);
     }
 }

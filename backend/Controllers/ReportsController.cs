@@ -1,4 +1,5 @@
-using EventBoard.Api.Data;
+using EventBoard.Api.Models;
+using EventBoard.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,25 +10,24 @@ namespace EventBoard.Api.Controllers;
 [Authorize(Roles = "Admin")]
 public class ReportsController : ControllerBase
 {
-    private readonly IConfiguration _configuration;
+    private readonly IReportService _reportService;
 
-    public ReportsController(IConfiguration configuration)
+    public ReportsController(IReportService reportService)
     {
-        _configuration = configuration;
+        _reportService = reportService;
     }
 
     [HttpGet("rsvp-tallies")]
     [HttpGet("booking-tallies")]
-    public async Task<IActionResult> GetRsvpTallies(
+    public async Task<ActionResult<IReadOnlyList<EventRsvpTally>>> GetRsvpTallies(
         DateTime startDate,
-        DateTime endDate)
+        DateTime endDate,
+        CancellationToken cancellationToken)
     {
-        var report = new EventRsvpReport();
-
-        var result = await report.GetRsvpTalliesAsync(
-            _configuration.GetConnectionString("DefaultConnection")!,
+        var result = await _reportService.GetRsvpTalliesAsync(
             startDate,
-            endDate);
+            endDate,
+            cancellationToken);
 
         return Ok(result);
     }

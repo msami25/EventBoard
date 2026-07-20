@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using EventBoard.Api.Data;
 using EventBoard.Api.Dtos;
-using EventBoard.Api.Models;
+using EventBoard.Api.Services;
 
 namespace EventBoard.Api.Controllers;
 
@@ -11,49 +9,45 @@ namespace EventBoard.Api.Controllers;
 [ApiController]
 public class CategoriesController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private readonly ICategoryService _categoryService;
 
-    public CategoriesController(AppDbContext context)
+    public CategoriesController(ICategoryService categoryService)
     {
-        _context = context;
+        _categoryService = categoryService;
     }
 
     // GET: api/Categories
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<CategoryResponseDto>>> GetCategories()
+    public async Task<ActionResult<IReadOnlyList<CategoryResponseDto>>> GetCategories(
+        CancellationToken cancellationToken)
     {
-        var categories = await _context.Categories.ToListAsync();
-        return Ok(categories.Select(category => CategoryResponseDto.FromEntity(category)!));
+        return Ok(await _categoryService.GetAllAsync(cancellationToken));
     }
 
     // POST: api/Categories
     [HttpPost]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<CategoryResponseDto>> PostCategory(Category category)
+    public async Task<ActionResult<CategoryResponseDto>> PostCategory(
+        CreateCategoryRequestDto request,
+        CancellationToken cancellationToken)
     {
-        _context.Categories.Add(category);
-        await _context.SaveChangesAsync();
+        var category = await _categoryService.CreateAsync(request, cancellationToken);
 
         return CreatedAtAction(
             nameof(GetCategories),
             new { id = category.Id },
-            CategoryResponseDto.FromEntity(category));
+            category);
     }
 
     // DELETE: api/Categories/5
     [HttpDelete("{id}")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> DeleteCategory(int id)
+    public async Task<IActionResult> DeleteCategory(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var category = await _context.Categories.FindAsync(id);
-        if (category == null)
-        {
-            return NotFound();
-        }
-
-        _context.Categories.Remove(category);
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        return await _categoryService.DeleteAsync(id, cancellationToken)
+            ? NoContent()
+            : NotFound();
     }
 }
