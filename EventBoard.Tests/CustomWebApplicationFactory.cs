@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using EventBoard.Api.Data;
+using EventBoard.Api.Interfaces;
 using EventBoard.Api.Models;
 using EventBoard.Tests.TestHelpers;
 using Microsoft.AspNetCore.Authentication;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace EventBoard.Tests;
 
@@ -49,6 +51,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 options.DefaultChallengeScheme = "Test";
             })
             .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", options => { });
+
+            // Keep uploads out of the repository while retaining production file validation.
+            services.RemoveAll<IFileStorageService>();
+            services.AddSingleton<IFileStorageService, TestFileStorageService>();
 
             // 4. Seed sample data
             var sp = services.BuildServiceProvider();

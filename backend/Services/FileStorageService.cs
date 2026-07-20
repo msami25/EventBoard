@@ -57,4 +57,43 @@ public class FileStorageService : IFileStorageService
             return FileUploadResultDto.Fail("An unexpected error occurred during file upload.");
         }
     }
+
+    public Task DeleteFileAsync(string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+        {
+            return Task.CompletedTask;
+        }
+
+        try
+        {
+            var webRootPath = _environment.WebRootPath ??
+                Path.Combine(_environment.ContentRootPath, "wwwroot");
+            var uploadsPath = Path.GetFullPath(Path.Combine(webRootPath, UploadsFolder));
+            var uploadsPrefix = uploadsPath.TrimEnd(
+                Path.DirectorySeparatorChar,
+                Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var normalizedRelativePath = relativePath
+                .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                .Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+            var fullPath = Path.GetFullPath(Path.Combine(webRootPath, normalizedRelativePath));
+
+            if (!fullPath.StartsWith(uploadsPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning("Ignored deletion request outside the uploads directory.");
+                return Task.CompletedTask;
+            }
+
+            if (File.Exists(fullPath))
+            {
+                File.Delete(fullPath);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Could not remove an orphaned event image.");
+        }
+
+        return Task.CompletedTask;
+    }
 }

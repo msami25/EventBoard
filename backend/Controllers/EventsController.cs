@@ -5,6 +5,7 @@ using EventBoard.Api.Data;
 using EventBoard.Api.Dtos;
 using EventBoard.Api.Interfaces;
 using EventBoard.Api.Models;
+using EventBoard.Api.Services;
 using System.Security.Claims;
 
 namespace EventBoard.Api.Controllers;
@@ -14,17 +15,20 @@ namespace EventBoard.Api.Controllers;
 public class EventsController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IEventCreationService _eventCreationService;
     private readonly IFileStorageService _fileStorageService;
     private readonly IWeatherService _weatherService;
     private readonly ILogger<EventsController> _logger;
 
     public EventsController(
         AppDbContext context,
+        IEventCreationService eventCreationService,
         IFileStorageService fileStorageService,
         IWeatherService weatherService,
         ILogger<EventsController> logger)
     {
         _context = context;
+        _eventCreationService = eventCreationService;
         _fileStorageService = fileStorageService;
         _weatherService = weatherService;
         _logger = logger;
@@ -58,47 +62,38 @@ public class EventsController : ControllerBase
 
     // POST: api/Events
     [HttpPost]
-    [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<EventResponseDto>> PostEvent(Event @event)
+    [Authorize]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6_291_456)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 6_291_456)]
+    public async Task<ActionResult<EventResponseDto>> PostEvent(
+        [FromForm] CreateEventRequestDto request,
+        CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-        {
-            return BadRequest(ModelState);
-        }
-
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized();
         }
 
-        // Ownership is always derived from the authenticated identity. The client
-        // cannot create an event on behalf of another organizer.
-        var userExists = await _context.Users.AnyAsync(u => u.Id == userId);
-        if (!userExists)
+        var result = await _eventCreationService.CreateAsync(
+            userId,
+            request,
+            cancellationToken);
+
+        return result.Outcome switch
         {
-            return Unauthorized();
-        }
-
-        @event.OrganizerId = userId;
-
-        // Verify that the Category exists
-        var categoryExists = await _context.Categories.AnyAsync(c => c.Id == @event.CategoryId);
-        if (!categoryExists)
-        {
-            return BadRequest("The specified Category does not exist.");
-        }
-
-        _context.Events.Add(@event);
-        await _context.SaveChangesAsync();
-
-        // Reload with navigation properties for the response
-        await _context.Entry(@event).Reference(e => e.Organizer).LoadAsync();
-        await _context.Entry(@event).Reference(e => e.Category).LoadAsync();
-
-        return CreatedAtAction(
-            nameof(GetEvent),
-            new { id = @event.Id },
-            EventResponseDto.FromEntity(@event));
+            EventCreationOutcome.Success => CreatedAtAction(
+                nameof(GetEvent),
+                new { id = result.Event!.Id },
+                result.Event),
+            EventCreationOutcome.UserUnavailable => Unauthorized(),
+            EventCreationOutcome.InvalidCategory or EventCreationOutcome.InvalidImage =>
+                BadRequest(new { message = result.Message }),
+            EventCreationOutcome.PersistenceFailure => StatusCode(
+                StatusCodes.Status500InternalServerError,
+                new { message = result.Message }),
+            _ => StatusCode(StatusCodes.Status500InternalServerError)
+        };
     }
 
     // PUT: api/Events/5

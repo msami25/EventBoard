@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import DashboardEventCard from '../../components/DashboardEventCard';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate';
 import styles from './UserDashboard.module.css';
@@ -76,7 +77,10 @@ const UserDashboard = () => {
             <section className={styles.section} aria-labelledby="my-events-heading">
                 <h2 id="my-events-heading">My Events</h2>
                 {myEvents.length === 0 ? (
-                    <p className={styles.emptyState}>You have not created any events yet.</p>
+                    <p className={styles.emptyState}>
+                        You have not created any events yet.{' '}
+                        <Link to="/events/create">Create your first event</Link>.
+                    </p>
                 ) : (
                     <div className={styles.grid}>
                         {myEvents.map((event) => (

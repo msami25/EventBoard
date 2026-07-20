@@ -46,6 +46,7 @@ builder.Services.AddScoped<IRsvpService, RsvpService>();
 builder.Services.AddScoped<IUserDashboardService, UserDashboardService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAdminStatisticsService, AdminStatisticsService>();
+builder.Services.AddScoped<IEventCreationService, EventCreationService>();
 
 // Register token blacklist service (in-memory)
 builder.Services.AddSingleton<ITokenBlacklist, InMemoryTokenBlacklist>();

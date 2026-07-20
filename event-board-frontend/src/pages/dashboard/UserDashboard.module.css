@@ -136,6 +136,11 @@
     color: #cbd5e1;
 }
 
+.emptyState a {
+    color: #67e8f9;
+    font-weight: 600;
+}
+
 .statePanel {
     max-width: 600px;
     margin: 5rem auto;

@@ -41,6 +41,8 @@
 
 /* Sharp SaaS Buttons */
 .btnGradient {
+    display: inline-flex;
+    align-items: center;
     background: #111827; /* Solid Black/Dark Slate */
     color: white;
     border: 1px solid transparent;
@@ -50,6 +52,7 @@
     font-weight: 500;
     transition: background 0.2s, box-shadow 0.2s;
     cursor: pointer;
+    text-decoration: none;
 }
 
 .btnGradient:hover {

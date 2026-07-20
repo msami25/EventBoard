@@ -15,6 +15,7 @@ import AdminRsvps from "./pages/admin/AdminRsvps";
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import UserDashboard from './pages/dashboard/UserDashboard';
+import CreateEvent from './pages/events/CreateEvent';
 
 import { Toaster } from 'react-hot-toast';
 
@@ -32,6 +33,7 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<UserDashboard />} />
+              <Route path="/events/create" element={<CreateEvent />} />
             </Route>
           </Route>
 

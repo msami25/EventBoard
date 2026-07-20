@@ -101,10 +101,10 @@ public class UserDashboardApiTests
     {
         await using var factory = new CustomWebApplicationFactory();
         using var client = CreateAuthenticatedClient(factory, TestDataFactory.TestUserId, "Admin");
-        var request = TestDataFactory.GetValidEvent(20);
-        request.OrganizerId = TestDataFactory.SecondUserId;
+        using var request = EventCreationTestData.CreateValidRequest(
+            organizerId: TestDataFactory.SecondUserId);
 
-        var response = await client.PostAsJsonAsync("/api/events", request);
+        var response = await client.PostAsync("/api/events", request);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.Content.ReadFromJsonAsync<EventResponseDto>();

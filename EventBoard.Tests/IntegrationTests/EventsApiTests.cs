@@ -58,10 +58,10 @@ public class EventsApiTests : IClassFixture<CustomWebApplicationFactory>
     {
         // Arrange
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Test", "Admin");
-        var newEvent = TestDataFactory.GetValidEvent(4);
+        using var request = EventCreationTestData.CreateValidRequest();
 
         // Act
-        var response = await _client.PostAsJsonAsync("/api/events", newEvent);
+        var response = await _client.PostAsync("/api/events", request);
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -73,23 +73,25 @@ public class EventsApiTests : IClassFixture<CustomWebApplicationFactory>
         // Arrange - No authorization header provided
 
         // Act
-        var response = await _client.PostAsJsonAsync("/api/events", TestDataFactory.GetValidEvent(5));
+        using var request = EventCreationTestData.CreateValidRequest();
+        var response = await _client.PostAsync("/api/events", request);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task PostEvent_ForbiddenUser_Returns403Forbidden()
+    public async Task PostEvent_NormalUser_Returns201Created()
     {
         // Arrange - Setup a user without the "Admin" role
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Test", "User");
         
         // Act
-        var response = await _client.PostAsJsonAsync("/api/events", TestDataFactory.GetValidEvent(6));
+        using var request = EventCreationTestData.CreateValidRequest();
+        var response = await _client.PostAsync("/api/events", request);
 
         // Assert
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Fact]

@@ -24,6 +24,7 @@ const PublicNavbar = () => {
                     
                     {auth?.user ? (
                         <>
+                            <Link to="/events/create" className={styles.link}>Create Event</Link>
                             <Link to="/dashboard" className={styles.link}>My Dashboard</Link>
                             {isAdmin && (
                                 <Link to="/admin" className={styles.link}>Admin Panel</Link>
