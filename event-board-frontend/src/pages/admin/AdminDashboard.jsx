@@ -1,82 +1,203 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate';
 import styles from './AdminDashboard.module.css';
 
+const formatDate = (value) => {
+    if (!value) return 'Date unavailable';
+
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? 'Date unavailable'
+        : date.toLocaleString([], {
+            dateStyle: 'medium',
+            timeStyle: 'short'
+        });
+};
+
+const StatCard = ({ label, value, icon, tone }) => (
+    <div className={styles.statCard}>
+        <div className={`${styles.statIcon} ${styles[tone]}`} aria-hidden="true">
+            <i className={`bi ${icon}`}></i>
+        </div>
+        <div>
+            <p className={styles.statLabel}>{label}</p>
+            <p className={styles.statValue}>{value}</p>
+        </div>
+    </div>
+);
+
 const AdminDashboard = () => {
-    const [stats, setStats] = useState({ users: 0, events: 0, rsvps: 0 });
+    const [statistics, setStatistics] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [retryToken, setRetryToken] = useState(0);
     const axiosPrivate = useAxiosPrivate();
 
     useEffect(() => {
-        const fetchStats = async () => {
+        let active = true;
+
+        const fetchStatistics = async () => {
+            setLoading(true);
+            setError('');
+
             try {
-                const [users, events, rsvps] = await Promise.all([
-                    axiosPrivate.get('/admin/users'),
-                    axiosPrivate.get('/Events'),
-                    axiosPrivate.get('/Rsvps')
-                ]);
-                setStats({
-                    users: users.data.length,
-                    events: events.data.length,
-                    rsvps: rsvps.data.length
-                });
-            } catch (error) {
-                console.error("Error fetching stats", error);
+                const response = await axiosPrivate.get('/admin/statistics');
+                if (active) setStatistics(response.data);
+            } catch {
+                if (active) {
+                    setError('Dashboard statistics could not be loaded. Please try again.');
+                }
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         };
-        fetchStats();
-    }, [axiosPrivate]);
 
-    if (loading) return <div style={{ padding: '2rem' }}>Loading dashboard...</div>;
+        fetchStatistics();
+        return () => {
+            active = false;
+        };
+    }, [axiosPrivate, retryToken]);
+
+    if (loading) {
+        return <div className={styles.stateMessage}>Loading dashboard statistics...</div>;
+    }
+
+    if (error) {
+        return (
+            <div className={styles.errorState} role="alert">
+                <p>{error}</p>
+                <button
+                    type="button"
+                    className={styles.retryButton}
+                    onClick={() => setRetryToken((value) => value + 1)}
+                >
+                    Retry
+                </button>
+            </div>
+        );
+    }
+
+    if (!statistics) return null;
+
+    const { users, events, rsvps, recentActivity } = statistics;
+    const cards = [
+        ['Total Users', users.total, 'bi-people', 'indigo'],
+        ['Active Users', users.active, 'bi-person-check', 'green'],
+        ['Disabled Users', users.disabled, 'bi-person-x', 'red'],
+        ['Administrators', users.administrators, 'bi-shield-check', 'slate'],
+        ['Total Events', events.total, 'bi-calendar-event', 'pink'],
+        ['Upcoming Events', events.upcoming, 'bi-calendar2-week', 'blue'],
+        ['Past Events', events.past, 'bi-calendar2-x', 'slate'],
+        ['Total RSVPs', rsvps.total, 'bi-ticket-perforated', 'green']
+    ];
+    const responses = [
+        ['Yes', rsvps.yes, 'yesBar'],
+        ['Maybe', rsvps.maybe, 'maybeBar'],
+        ['No', rsvps.no, 'noBar']
+    ];
+    const isEmpty = users.total === 0 && events.total === 0 && rsvps.total === 0;
 
     return (
         <div className={styles.dashboardContainer}>
             <div className={styles.pageHeader}>
-                <h2 className={styles.pageTitle}>Dashboard Overview</h2>
+                <div>
+                    <h2 className={styles.pageTitle}>Dashboard Overview</h2>
+                    <p className={styles.pageSubtitle}>Current EventBoard activity at a glance.</p>
+                </div>
             </div>
-            
-            <div className={styles.statsGrid}>
-                <div className={styles.glassCard}>
-                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }}>
-                        <div style={{ background: '#eef2ff', padding: '0.5rem', borderRadius: '8px', marginRight: '0.75rem', border: '1px solid #c7d2fe' }}>
-                            <i className="bi bi-people" style={{ fontSize: '1.2rem', color: '#4f46e5' }}></i>
-                        </div>
-                        <h5 style={{ margin: 0, color: '#4b5563', fontSize: '0.875rem', fontWeight: '500' }}>Total Users</h5>
-                    </div>
-                    <h2 style={{ margin: 0, color: '#111827', fontSize: '2rem', fontWeight: '700' }}>{stats.users}</h2>
-                </div>
-                
-                <div className={styles.glassCard}>
-                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }}>
-                        <div style={{ background: '#fdf2f8', padding: '0.5rem', borderRadius: '8px', marginRight: '0.75rem', border: '1px solid #fbcfe8' }}>
-                            <i className="bi bi-calendar-event" style={{ fontSize: '1.2rem', color: '#db2777' }}></i>
-                        </div>
-                        <h5 style={{ margin: 0, color: '#4b5563', fontSize: '0.875rem', fontWeight: '500' }}>Total Events</h5>
-                    </div>
-                    <h2 style={{ margin: 0, color: '#111827', fontSize: '2rem', fontWeight: '700' }}>{stats.events}</h2>
-                </div>
 
-                <div className={styles.glassCard}>
-                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }}>
-                        <div style={{ background: '#f0fdf4', padding: '0.5rem', borderRadius: '8px', marginRight: '0.75rem', border: '1px solid #bbf7d0' }}>
-                            <i className="bi bi-ticket-perforated" style={{ fontSize: '1.2rem', color: '#16a34a' }}></i>
-                        </div>
-                        <h5 style={{ margin: 0, color: '#4b5563', fontSize: '0.875rem', fontWeight: '500' }}>Total RSVPs</h5>
-                    </div>
-                    <h2 style={{ margin: 0, color: '#111827', fontSize: '2rem', fontWeight: '700' }}>{stats.rsvps}</h2>
-                </div>
+            {isEmpty && (
+                <div className={styles.emptyState}>No dashboard activity is available yet.</div>
+            )}
+
+            <div className={styles.statsGrid}>
+                {cards.map(([label, value, icon, tone]) => (
+                    <StatCard
+                        key={label}
+                        label={label}
+                        value={value}
+                        icon={icon}
+                        tone={tone}
+                    />
+                ))}
             </div>
-            
-            <div className={styles.glassCard} style={{ marginTop: '1rem' }}>
-                <h4 style={{ marginBottom: '0.5rem', color: '#111827', fontWeight: '600', fontSize: '1.1rem' }}>Welcome to the Control Panel</h4>
-                <p style={{ color: '#4b5563', lineHeight: '1.5', fontSize: '0.9rem', margin: 0 }}>
-                    Use the sidebar to navigate through the admin features. You can review event RSVPs, manage users,
-                    create new events, upload cover images, and manage event categories.
-                </p>
+
+            <div className={styles.dashboardGrid}>
+                <section className={styles.panel}>
+                    <h3 className={styles.panelTitle}>RSVP Responses</h3>
+                    <div className={styles.responseList}>
+                        {responses.map(([label, count, barClass]) => {
+                            const percentage = rsvps.total === 0
+                                ? 0
+                                : Math.round((count / rsvps.total) * 100);
+
+                            return (
+                                <div key={label} className={styles.responseItem}>
+                                    <div className={styles.responseHeader}>
+                                        <span>{label}</span>
+                                        <strong>{count}</strong>
+                                    </div>
+                                    <div
+                                        className={styles.barTrack}
+                                        role="progressbar"
+                                        aria-label={`${label} RSVPs`}
+                                        aria-valuenow={percentage}
+                                        aria-valuemin="0"
+                                        aria-valuemax="100"
+                                    >
+                                        <span
+                                            className={`${styles.barFill} ${styles[barClass]}`}
+                                            style={{ width: `${percentage}%` }}
+                                        ></span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+
+                <section className={styles.panel}>
+                    <h3 className={styles.panelTitle}>Recent RSVP Activity</h3>
+                    {recentActivity.recentRsvps.length === 0 ? (
+                        <p className={styles.panelEmpty}>No RSVP activity yet.</p>
+                    ) : (
+                        <ul className={styles.activityList}>
+                            {recentActivity.recentRsvps.map((rsvp, index) => (
+                                <li key={`${rsvp.eventId}-${rsvp.respondedAt}-${index}`}>
+                                    <div>
+                                        <strong>{rsvp.userDisplayName}</strong>
+                                        <span> responded {rsvp.response} to </span>
+                                        <Link to={`/event/${rsvp.eventId}`}>{rsvp.eventTitle}</Link>
+                                    </div>
+                                    <time dateTime={rsvp.respondedAt}>{formatDate(rsvp.respondedAt)}</time>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+
+                <section className={styles.panel}>
+                    <h3 className={styles.panelTitle}>Next Upcoming Events</h3>
+                    {recentActivity.upcomingEvents.length === 0 ? (
+                        <p className={styles.panelEmpty}>No upcoming events.</p>
+                    ) : (
+                        <ul className={styles.activityList}>
+                            {recentActivity.upcomingEvents.map((event) => (
+                                <li key={event.eventId}>
+                                    <div>
+                                        <Link to={`/event/${event.eventId}`}><strong>{event.title}</strong></Link>
+                                        {event.location && <span> · {event.location}</span>}
+                                    </div>
+                                    <time dateTime={event.date}>{formatDate(event.date)}</time>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
             </div>
         </div>
     );
 };
+
 export default AdminDashboard;
