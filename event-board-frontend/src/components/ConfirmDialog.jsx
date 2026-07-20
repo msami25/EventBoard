@@ -1,6 +1,6 @@
 import React from 'react';
 
-const ConfirmDialog = ({ isOpen, title, message, onConfirm, onCancel, confirmText = 'Delete', cancelText = 'Cancel' }) => {
+const ConfirmDialog = ({ isOpen, title, message, onConfirm, onCancel, confirmText = 'Delete', cancelText = 'Cancel', isBusy = false }) => {
     if (!isOpen) return null;
 
     return (
@@ -24,6 +24,7 @@ const ConfirmDialog = ({ isOpen, title, message, onConfirm, onCancel, confirmTex
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
                     <button 
                         onClick={onCancel}
+                        disabled={isBusy}
                         style={{
                             padding: '0.5rem 1rem',
                             borderRadius: '6px',
@@ -41,6 +42,7 @@ const ConfirmDialog = ({ isOpen, title, message, onConfirm, onCancel, confirmTex
                     </button>
                     <button 
                         onClick={onConfirm}
+                        disabled={isBusy}
                         style={{
                             padding: '0.5rem 1rem',
                             borderRadius: '6px',
@@ -55,7 +57,7 @@ const ConfirmDialog = ({ isOpen, title, message, onConfirm, onCancel, confirmTex
                         onMouseOver={e => e.currentTarget.style.background = '#dc2626'}
                         onMouseOut={e => e.currentTarget.style.background = '#ef4444'}
                     >
-                        {confirmText}
+                        {isBusy ? 'Working...' : confirmText}
                     </button>
                 </div>
             </div>

@@ -138,6 +138,15 @@ public class AuthService : IAuthService
                 };
             }
 
+            if (user.IsDisabled)
+            {
+                return new AuthResponse
+                {
+                    Success = false,
+                    Message = "This account is disabled."
+                };
+            }
+
             // Verify password
             if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             {
@@ -225,6 +234,15 @@ public class AuthService : IAuthService
                 {
                     Success = false,
                     Message = "User not found."
+                };
+            }
+
+            if (user.IsDisabled)
+            {
+                return new AuthResponse
+                {
+                    Success = false,
+                    Message = "Invalid or expired refresh token."
                 };
             }
 

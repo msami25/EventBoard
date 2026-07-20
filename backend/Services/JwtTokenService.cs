@@ -17,6 +17,7 @@ public interface IJwtTokenService
 
 public class JwtTokenService : IJwtTokenService
 {
+    public const string AuthenticationVersionClaim = "auth_version";
     private readonly IConfiguration _configuration;
     private readonly ILogger<JwtTokenService> _logger;
 
@@ -60,6 +61,7 @@ public class JwtTokenService : IJwtTokenService
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.Role, user.Role),
+                new Claim(AuthenticationVersionClaim, user.AuthenticationVersion.ToString()),
                 new Claim("sub", user.Id.ToString()),
                 new Claim("type", "access") // Claim to identify access token
             };

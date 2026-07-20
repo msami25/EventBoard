@@ -26,14 +26,14 @@ const PublicNavbar = () => {
                         <>
                             <Link to="/dashboard" className={styles.link}>My Dashboard</Link>
                             {isAdmin && (
-                                <Link to="/admin" className={styles.link}>Dashboard</Link>
+                                <Link to="/admin" className={styles.link}>Admin Panel</Link>
                             )}
                             <button onClick={handleLogout} className={styles.logoutBtn}>Logout</button>
                         </>
                     ) : (
                         <>
                             <Link to="/login" className={styles.link}>Login</Link>
-                            <Link to="/register" className={styles.registerBtn}>Get Started</Link>
+                            <Link to="/register" className={styles.registerBtn}>Register</Link>
                         </>
                     )}
                 </div>

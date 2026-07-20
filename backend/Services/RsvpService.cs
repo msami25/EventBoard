@@ -113,14 +113,26 @@ public class RsvpService : IRsvpService
     public async Task<IReadOnlyList<AdminRsvpResponseDto>> GetAllAsync(
         CancellationToken cancellationToken = default)
     {
-        var rsvps = await _context.EventRsvps
-            .AsNoTracking()
-            .Include(rsvp => rsvp.Event)
-            .Include(rsvp => rsvp.User)
-            .OrderByDescending(rsvp => rsvp.RespondedAt)
-            .ToListAsync(cancellationToken);
-
-        return rsvps.Select(AdminRsvpResponseDto.FromEntity).ToList();
+        return await (
+            from rsvp in _context.EventRsvps.AsNoTracking()
+            join @event in _context.Events.AsNoTracking()
+                on rsvp.EventId equals @event.Id into events
+            from @event in events.DefaultIfEmpty()
+            join user in _context.Users.AsNoTracking()
+                on rsvp.UserId equals user.Id into users
+            from user in users.DefaultIfEmpty()
+            orderby rsvp.RespondedAt descending
+            select new AdminRsvpResponseDto
+            {
+                Id = rsvp.Id,
+                EventId = rsvp.EventId,
+                EventTitle = @event == null ? null : @event.Title,
+                UserId = rsvp.UserId,
+                UserName = user == null ? null : user.UserName,
+                UserEmail = user == null ? null : user.Email,
+                RespondedAt = rsvp.RespondedAt,
+                Response = rsvp.Response
+            }).ToListAsync(cancellationToken);
     }
 
     private static RsvpResponseDto MapRsvp(EventRsvp rsvp) => new()

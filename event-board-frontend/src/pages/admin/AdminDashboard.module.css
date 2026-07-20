@@ -103,6 +103,19 @@
     background: #f9fafb;
 }
 
+.actionGroup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.emptyCell,
+.stateMessage {
+    padding: 2rem;
+    color: #6b7280;
+    text-align: center;
+}
+
 /* Clean Flat Badges */
 .badgePrimary {
     background: #eef2ff;

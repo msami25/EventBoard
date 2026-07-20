@@ -40,7 +40,7 @@ public class SecurityResponseTests : IClassFixture<CustomWebApplicationFactory>
     {
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Test", "Admin");
 
-        var response = await _client.GetAsync("/api/users");
+        var response = await _client.GetAsync("/api/admin/users");
 
         response.EnsureSuccessStatusCode();
         var json = (await response.Content.ReadAsStringAsync()).ToLowerInvariant();

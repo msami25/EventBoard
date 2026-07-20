@@ -8,13 +8,15 @@ public sealed class AdminUserResponseDto
     public string UserName { get; init; } = string.Empty;
     public string Email { get; init; } = string.Empty;
     public string Role { get; init; } = string.Empty;
+    public bool IsDisabled { get; init; }
 
     public static AdminUserResponseDto FromEntity(User user) => new()
     {
         Id = user.Id,
         UserName = user.UserName,
         Email = user.Email,
-        Role = user.Role
+        Role = user.Role,
+        IsDisabled = user.IsDisabled
     };
 }
 
@@ -78,20 +80,10 @@ public sealed class AdminRsvpResponseDto
 {
     public int Id { get; init; }
     public int EventId { get; init; }
+    public string? EventTitle { get; init; }
     public Guid UserId { get; init; }
+    public string? UserName { get; init; }
+    public string? UserEmail { get; init; }
     public DateTime RespondedAt { get; init; }
     public RsvpResponse Response { get; init; }
-    public EventResponseDto? Event { get; init; }
-    public UserSummaryResponseDto? User { get; init; }
-
-    public static AdminRsvpResponseDto FromEntity(EventRsvp rsvp) => new()
-    {
-        Id = rsvp.Id,
-        EventId = rsvp.EventId,
-        UserId = rsvp.UserId,
-        RespondedAt = rsvp.RespondedAt,
-        Response = rsvp.Response,
-        Event = rsvp.Event == null ? null : EventResponseDto.FromEntity(rsvp.Event),
-        User = UserSummaryResponseDto.FromEntity(rsvp.User)
-    };
 }

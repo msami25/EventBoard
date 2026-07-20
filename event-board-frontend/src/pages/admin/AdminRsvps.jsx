@@ -5,6 +5,7 @@ import styles from './AdminDashboard.module.css';
 const AdminRsvps = () => {
     const [rsvps, setRsvps] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
     const axiosPrivate = useAxiosPrivate();
 
     useEffect(() => {
@@ -14,6 +15,7 @@ const AdminRsvps = () => {
                 setRsvps(response.data);
             } catch (error) {
                 console.error(error);
+                setError('Could not load RSVPs. Please try again.');
             } finally {
                 setLoading(false);
             }
@@ -32,6 +34,8 @@ const AdminRsvps = () => {
     };
 
     if (loading) return <div style={{ padding: '2rem' }}>Loading RSVPs...</div>;
+
+    if (error) return <div className={styles.stateMessage} role="alert">{error}</div>;
 
     return (
         <div className={styles.dashboardContainer}>
@@ -54,8 +58,8 @@ const AdminRsvps = () => {
                         {rsvps.map(rsvp => (
                             <tr key={rsvp.id}>
                                 <td style={{ color: '#6b7280', fontSize: '0.8rem' }}>{rsvp.id}</td>
-                                <td style={{ fontWeight: '500' }}>{rsvp.event?.title || 'Unknown Event'}</td>
-                                <td>{rsvp.user?.userName || 'Unknown User'}</td>
+                                <td style={{ fontWeight: '500' }}>{rsvp.eventTitle || 'Unknown Event'}</td>
+                                <td>{rsvp.userName?.trim() || rsvp.userEmail || 'Unknown User'}</td>
                                 <td>{new Date(rsvp.respondedAt).toLocaleDateString()}</td>
                                 <td>{getResponseBadge(rsvp.response)}</td>
                             </tr>

@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using EventBoard.Api.Models;
 using EventBoard.Api.Services;
 using Microsoft.Extensions.Configuration;
@@ -35,6 +36,9 @@ public class JwtTokenServiceTests
         // Assert
         Assert.False(string.IsNullOrWhiteSpace(token));
         Assert.Contains(".", token); // JWT has 3 parts separated by dots
+        var parsedToken = new JwtSecurityTokenHandler().ReadJwtToken(token);
+        Assert.Equal("0", parsedToken.Claims.Single(claim =>
+            claim.Type == JwtTokenService.AuthenticationVersionClaim).Value);
     }
 
     [Fact]

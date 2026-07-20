@@ -24,6 +24,10 @@ public class User
     [MaxLength(50)]
     public string Role { get; set; } = "User";
 
+    public bool IsDisabled { get; set; }
+
+    public int AuthenticationVersion { get; set; }
+
     // Navigation properties
     public ICollection<Event> OrganizedEvents { get; set; } = new List<Event>();
     public ICollection<EventRsvp> EventRsvps { get; set; } = new List<EventRsvp>();

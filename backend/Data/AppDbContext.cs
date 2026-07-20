@@ -46,6 +46,10 @@ public class AppDbContext : DbContext
             entity.Property(u => u.Role)
                   .IsRequired()
                   .HasMaxLength(50);
+            entity.Property(u => u.IsDisabled)
+                  .HasDefaultValue(false);
+            entity.Property(u => u.AuthenticationVersion)
+                  .HasDefaultValue(0);
         });
 
         // ───────────────────────── Event ────────────────────────────

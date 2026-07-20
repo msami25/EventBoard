@@ -44,6 +44,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IRsvpService, RsvpService>();
 builder.Services.AddScoped<IUserDashboardService, UserDashboardService>();
+builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 
 // Register token blacklist service (in-memory)
 builder.Services.AddSingleton<ITokenBlacklist, InMemoryTokenBlacklist>();
@@ -115,6 +116,32 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 if (!string.IsNullOrEmpty(token) && await tokenBlacklist.IsTokenBlacklistedAsync(token))
                 {
                     context.Fail("Token has been revoked.");
+                    return;
+                }
+
+                if (!Guid.TryParse(
+                        context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier),
+                        out var userId) ||
+                    !int.TryParse(
+                        context.Principal?.FindFirstValue(JwtTokenService.AuthenticationVersionClaim),
+                        out var authenticationVersion))
+                {
+                    context.Fail("Invalid authentication identity.");
+                    return;
+                }
+
+                var dbContext = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var user = await dbContext.Users
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(candidate => candidate.Id == userId);
+                var claimedRole = context.Principal?.FindFirstValue(ClaimTypes.Role);
+
+                if (user == null ||
+                    user.IsDisabled ||
+                    user.AuthenticationVersion != authenticationVersion ||
+                    !string.Equals(user.Role, claimedRole, StringComparison.Ordinal))
+                {
+                    context.Fail("Authentication is no longer valid.");
                 }
             }
         };

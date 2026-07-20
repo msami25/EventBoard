@@ -11,7 +11,7 @@ const AdminDashboard = () => {
         const fetchStats = async () => {
             try {
                 const [users, events, rsvps] = await Promise.all([
-                    axiosPrivate.get('/Users'),
+                    axiosPrivate.get('/admin/users'),
                     axiosPrivate.get('/Events'),
                     axiosPrivate.get('/Rsvps')
                 ]);

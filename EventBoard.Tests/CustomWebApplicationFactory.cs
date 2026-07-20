@@ -4,6 +4,7 @@ using EventBoard.Api.Data;
 using EventBoard.Api.Models;
 using EventBoard.Tests.TestHelpers;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -58,7 +59,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
             // Seed Categories and Users to satisfy foreign keys
             var category = new Category { Id = 1, Name = "Tech" };
-            var user = new User { Id = TestDataFactory.TestUserId, Email = "admin@test.com", UserName = "AdminUser", PasswordHash = "hash" };
+            var user = new User { Id = TestDataFactory.TestUserId, Email = "admin@test.com", UserName = "AdminUser", PasswordHash = "hash", Role = "Admin" };
             var secondUser = new User { Id = TestDataFactory.SecondUserId, Email = "user2@test.com", UserName = "SecondUser", PasswordHash = "hash" };
             
             db.Categories.Add(category);
@@ -72,6 +73,22 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             );
 
             db.SaveChanges();
+        });
+    }
+}
+
+public sealed class RealAuthenticationWebApplicationFactory : CustomWebApplicationFactory
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureServices(services =>
+        {
+            services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            });
         });
     }
 }
