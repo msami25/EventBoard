@@ -20,3 +20,6 @@ dist/
 
 # Coverage reports
 CoverageReport/
+
+# Runtime uploads are persisted by the application/Docker volume, not Git.
+backend/wwwroot/uploads/*
