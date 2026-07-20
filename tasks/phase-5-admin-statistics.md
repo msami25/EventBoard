@@ -1,74 +1,491 @@
-# Gate Phase 5: Admin Statistics
+# Gate Phase 5: Admin Statistics Dashboard
 
 ## Goal
 
-Deliver an accurate, admin-only statistics dashboard covering events, users, and RSVP responses.
+Implement a secure Admin Statistics Dashboard that provides administrators with meaningful insights into the Community Event Board without exposing sensitive user information.
 
-## Previous Phases
+Phase 5 must deliver:
 
-Assume Gate Phases 1-4 are committed and passing. Reuse established authorization, DTO, admin layout, RSVP status, and testing conventions.
+- Dashboard statistics
+- Event statistics
+- RSVP statistics
+- User statistics
+- Recent activity summary
+- Backend statistics endpoints
+- Admin dashboard frontend
+- Charts or visual summaries where appropriate
 
-## Scope
+Do not modify authentication, user management, RSVP logic, Docker, deployment, documentation, or previous completed phases unless required to support statistics.
 
-- Admin dashboard counts and RSVP statistics.
-- Reporting endpoints with efficient aggregate queries.
-- Clear cards and charts when they materially improve interpretation.
+---
 
-## Out of Scope
+# Previous Phases
 
-User management changes, Docker, deployment, final documentation, and unrelated event/RSVP features.
+Assume the following phases are already completed and passing:
 
-## Git Workflow
+- Phase 1 – Security & Authentication
+- Phase 2 – RSVP System
+- Phase 3 – User Dashboard
+- Phase 4 – Admin User Management
 
-Verify a clean Phase 4 branch, then create `feature/gate-phase-5-admin-statistics`. Do not modify earlier phase branches.
+Reuse existing architecture.
 
-## Repository Inspection
+Do not redesign:
 
-Inspect report models/controllers, RSVP tallies, admin dashboard components, chart dependencies, EF indexes, response DTOs, and test data. Avoid duplicate endpoints or libraries.
+- authentication
+- DTOs
+- repositories
+- services
+- admin layout
+- frontend routing
+- existing APIs
 
-## Implementation Requirements
+---
 
-Require Admin authorization. Define calculation semantics explicitly, return DTOs, use async no-tracking aggregate queries, avoid N+1 access, and handle empty datasets and null categories safely.
+# Scope
 
-## Backend Tasks
+Implement only:
 
-Add or consolidate reporting endpoints for required totals and RSVP breakdowns. Keep payloads minimal and calculations consistent with Yes/Maybe/No values.
+1. Admin statistics backend
+2. Statistics DTOs
+3. Dashboard summary endpoint
+4. Statistics cards
+5. RSVP statistics
+6. Event statistics
+7. User statistics
+8. Recent activity summary
+9. Admin dashboard frontend
+10. Phase 5 tests
 
-## Frontend Tasks
+---
 
-Render loading, empty, error, and retry states. Present accessible count cards and use charts only if existing dependencies or a lightweight implementation suffice.
+# Out of Scope
 
-## Database Tasks (only if required)
+Do not implement:
 
-No schema change is expected. Add an index migration only when query evidence demonstrates a Phase 5 need; document the reason.
+- Docker
+- README
+- ADRs
+- Evidence
+- UAT
+- Documentation
+- File upload changes
+- Weather improvements
+- Admin user management
+- RSVP redesign
+- Dashboard redesign
+- Authentication redesign
+- Analytics exports
+- PDF reports
+- CSV exports
 
-## Tests Required
+---
 
-Cover aggregate accuracy, all RSVP statuses, empty data, category/event grouping where required, Admin access, `401`/`403`, response safety, and frontend compilation.
+# Git Workflow
 
-## Validation Commands
+Before making changes run:
 
 ```text
-git status
+git status --short
 git branch --show-current
+git log -5 --oneline
+```
+
+Requirements:
+
+- Confirm Phase 4 is committed.
+- Confirm the working tree is clean.
+- Do not overwrite uncommitted work.
+
+Create:
+
+```text
+feature/gate-phase-5-admin-statistics
+```
+
+Verify:
+
+```text
+git branch --show-current
+```
+
+Do not push.
+
+---
+
+# Repository Inspection
+
+Inspect existing:
+
+Backend
+
+- Admin controllers
+- Dashboard endpoints
+- Events
+- RSVP/EventBooking entities
+- Users
+- DTOs
+- Services
+- Repositories
+- DbContext
+
+Frontend
+
+- Admin Dashboard
+- Existing cards
+- API services
+- Admin layout
+- Routing
+
+Tests
+
+- Integration tests
+- Dashboard tests
+- Existing admin tests
+
+Before implementation report:
+
+- Existing statistics support
+- Existing dashboard capabilities
+- Missing statistics
+- Files requiring modification
+- DTOs required
+- Endpoints required
+- Security considerations
+
+---
+
+# Required Statistics
+
+The dashboard should display meaningful operational information.
+
+At minimum include:
+
+## User Statistics
+
+- Total users
+- Total administrators
+- Total active users
+- Total disabled users
+
+---
+
+## Event Statistics
+
+- Total events
+- Upcoming events
+- Past events
+
+---
+
+## RSVP Statistics
+
+- Total RSVPs
+- Yes responses
+- Maybe responses
+- No responses
+
+---
+
+## Activity Summary
+
+Include recent system activity where practical.
+
+Examples:
+
+- Recently created events
+- Recently registered users
+- Recent RSVP activity
+
+Do not expose sensitive information.
+
+---
+
+# Backend Requirements
+
+Create dedicated Admin-only statistics endpoints.
+
+Preferred route:
+
+```http
+GET /api/admin/statistics
+```
+
+Additional endpoints are acceptable if consistent.
+
+All endpoints require:
+
+```csharp
+[Authorize(Roles="Admin")]
+```
+
+Do not expose entity models directly.
+
+Use DTO projections.
+
+Avoid loading unnecessary data.
+
+Prefer aggregate SQL generated by EF Core.
+
+Avoid N+1 queries.
+
+---
+
+# Statistics DTOs
+
+Create focused DTOs.
+
+Example sections:
+
+- UserStatistics
+- EventStatistics
+- RSVPStatistics
+- RecentActivity
+
+Return one composed Dashboard DTO.
+
+Never expose:
+
+- PasswordHash
+- Refresh tokens
+- JWT information
+- Internal security fields
+
+---
+
+# Frontend Dashboard
+
+Reuse the existing Admin Dashboard.
+
+Do not redesign the application.
+
+Display:
+
+- Total Users
+- Total Events
+- Upcoming Events
+- Total RSVPs
+- Yes RSVPs
+- Maybe RSVPs
+- No RSVPs
+- Active Users
+- Disabled Users
+
+If charts already exist, reuse them.
+
+If charts do not exist, add lightweight visual summaries.
+
+Avoid introducing large visualization libraries unless justified.
+
+Maintain responsive layout.
+
+Show:
+
+- Loading state
+- Empty state
+- API error state
+
+---
+
+# Performance Requirements
+
+Statistics queries should:
+
+- Use aggregate queries
+- Avoid unnecessary Includes
+- Minimize database round-trips
+
+Do not fetch thousands of records merely to count them.
+
+Use CountAsync where appropriate.
+
+---
+
+# Authorization
+
+Verify:
+
+- Admin can access statistics.
+- Normal user receives 403.
+- Anonymous receives 401.
+
+Statistics endpoints must never expose sensitive information.
+
+---
+
+# Database Tasks
+
+No migration should be created unless absolutely required.
+
+If a migration becomes necessary:
+
+- explain why
+- keep it minimal
+
+---
+
+# Tests Required
+
+Cover:
+
+## Statistics Endpoint
+
+- Admin success
+- User forbidden
+- Anonymous unauthorized
+
+## Returned Data
+
+Verify:
+
+- User counts
+- Event counts
+- RSVP counts
+- Dashboard DTO shape
+
+Verify sensitive fields are absent.
+
+---
+
+# Validation Commands
+
+Run:
+
+```text
+git status --short
+git branch --show-current
+
 dotnet build backend/EventBoard.Api.csproj
+
 dotnet test EventBoard.Tests/EventBoard.Tests.csproj
+
 npm run build --prefix event-board-frontend
 ```
 
-## Manual Verification
+Do not claim success unless executed.
 
-Compare dashboard values with seeded records, verify empty/error states, test Admin access, and confirm non-Admins cannot load reports.
+---
 
-## Expected Deliverables
+# Manual Verification
 
-Reporting DTOs/endpoints, admin statistics UI, focused tests, optional justified migration, validation results, and calculation notes.
+Scenario A
 
-## Commit Rules
+Login as Admin.
 
-Stage only Phase 5 files after validation passes. Commit as `feat: add admin statistics dashboard`. Do not push.
+Open:
 
-## Success Criteria
+```text
+/admin
+```
 
-Statistics are accurate, authorized, efficient, understandable, safe on empty data, and compatible with previous phases.
+Verify statistics load.
 
+---
+
+Scenario B
+
+Verify:
+
+- User count
+- Event count
+- RSVP counts
+
+match database contents.
+
+---
+
+Scenario C
+
+Login as normal user.
+
+Attempt:
+
+```text
+/ admin
+```
+
+Verify access denied.
+
+---
+
+Scenario D
+
+Call statistics endpoint anonymously.
+
+Verify:
+
+401 Unauthorized.
+
+---
+
+# Expected Deliverables
+
+- Statistics API
+- Statistics DTOs
+- Dashboard cards
+- Recent activity summary
+- Tests
+- Build verification
+- Frontend verification
+
+---
+
+# Final Report
+
+Report:
+
+1. Branch name
+2. Files modified
+3. DTOs added
+4. Endpoints added
+5. Dashboard changes
+6. Tests added
+7. Backend build result
+8. Test result
+9. Frontend build result
+10. Remaining warnings
+11. git diff --stat
+12. git status
+
+---
+
+# Commit Rules
+
+Commit only when:
+
+- Build passes
+- Tests pass
+- Frontend builds successfully
+
+Review:
+
+```text
+git diff
+git diff --stat
+git status
+```
+
+Commit:
+
+```text
+feat: add admin statistics dashboard
+```
+
+Do not push.
+
+---
+
+# Success Criteria
+
+Phase 5 is complete only when:
+
+- Administrators can view dashboard statistics.
+- Statistics accurately reflect database data.
+- Queries are efficient.
+- Sensitive information is never exposed.
+- Normal users cannot access statistics.
+- Previous phases remain fully functional.
+- Backend build passes.
+- Tests pass.
+- Frontend build passes.
+- Only Phase 5 files are committed.
