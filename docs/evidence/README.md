@@ -1,21 +1,18 @@
 # Coverage Evidence
 
-## Screenshot status: PENDING
+## Screenshot status: Captured
 
-The fresh coverage report exists locally at `CoverageReport/index.html`, but
-the automated browser environment blocked navigation to the local `file://`
-report. No screenshot has been fabricated or claimed.
+The following screenshots were captured manually from the fresh report generated
+on 2026-07-21:
 
-Capture the evidence manually:
+- `overallcoverage.png`: ReportGenerator summary showing 23.5% line coverage,
+  22.6% HTML branch coverage, and the coverage date.
+- `coveragereportstats.png`: Class table showing `AuthService` and
+  `EventService` at 100% line and branch coverage.
+- `authservice.png`: `AuthService` class summary showing 218/218 coverable lines
+  and 24/24 branches covered.
+- `eventservice.png`: `EventService` class summary showing 22/22 coverable lines
+  and 4/4 branches covered.
 
-1. Open `CoverageReport/index.html` in a browser.
-2. Confirm the page shows line coverage of 23.5% and HTML branch coverage of
-   22.6% for the `EventBoard.Api` assembly.
-3. Save a full or clearly cropped screenshot as
-   `docs/evidence/coverage-summary.png`.
-4. Open `CoverageReport/EventBoard.Api_AuthService.html`, confirm 100% line and
-   branch coverage, and save `docs/evidence/authservice-coverage.png`.
-5. Open `CoverageReport/EventBoard.Api_EventService.html`, confirm 100% line and
-   branch coverage, and save `docs/evidence/eventservice-coverage.png`.
-6. Recheck that the report generation date corresponds to the 2026-07-21 run
-   before committing the images.
+The overall HTML branch denominator is 212, while the source Cobertura XML uses
+220. `TESTING.md` records both values and explains the difference.

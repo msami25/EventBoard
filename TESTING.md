@@ -52,7 +52,10 @@ services. It does not meet an 80% whole-backend target.
 - Fresh HTML: `CoverageReport/index.html`
 - Auth service HTML: `CoverageReport/EventBoard.Api_AuthService.html`
 - Event service HTML: `CoverageReport/EventBoard.Api_EventService.html`
-- Screenshot status: **PENDING**, with instructions in `docs/evidence/README.md`
+- Overall summary screenshot: `docs/evidence/overallcoverage.png`
+- Selected-services table screenshot: `docs/evidence/coveragereportstats.png`
+- Auth service screenshot: `docs/evidence/authservice.png`
+- Event service screenshot: `docs/evidence/eventservice.png`
 - Report generated: 2026-07-21 12:40:43 +05:00
 
 `TestResults` and `CoverageReport` are intentionally ignored because they are
