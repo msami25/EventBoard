@@ -58,7 +58,7 @@ public class FileStorageService : IFileStorageService
         }
     }
 
-    public Task DeleteFileAsync(string relativePath)
+    public Task DeleteFileAsync(string? relativePath)
     {
         if (string.IsNullOrWhiteSpace(relativePath))
         {

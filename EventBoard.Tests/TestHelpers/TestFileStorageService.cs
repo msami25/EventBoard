@@ -11,6 +11,11 @@ public sealed class TestFileStorageService : IFileStorageService
 
     public IReadOnlyCollection<string> StoredPaths => _storedPaths;
 
+    public void SeedPath(string relativePath)
+    {
+        _storedPaths.Add(relativePath);
+    }
+
     public async Task<FileUploadResultDto> UploadFileAsync(IFormFile file)
     {
         var validation = await FileValidator.ValidateAsync(file);
@@ -25,9 +30,13 @@ public sealed class TestFileStorageService : IFileStorageService
         return FileUploadResultDto.Ok(path);
     }
 
-    public Task DeleteFileAsync(string relativePath)
+    public Task DeleteFileAsync(string? relativePath)
     {
-        _storedPaths.Remove(relativePath);
+        if (relativePath != null)
+        {
+            _storedPaths.Remove(relativePath);
+        }
+
         return Task.CompletedTask;
     }
 }

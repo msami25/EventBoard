@@ -17,5 +17,5 @@ public interface IFileStorageService
     /// Deletes a previously generated upload path when a later operation fails.
     /// Paths outside the upload directory are ignored.
     /// </summary>
-    Task DeleteFileAsync(string relativePath);
+    Task DeleteFileAsync(string? relativePath);
 }

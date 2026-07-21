@@ -248,6 +248,25 @@
     margin: 0 0 1rem;
 }
 
+.chartPanel {
+    margin-bottom: 1rem;
+}
+
+.chartContainer {
+    height: clamp(300px, 42vw, 480px);
+    min-width: 0;
+    width: 100%;
+}
+
+.chartError {
+    color: #b91c1c;
+    text-align: center;
+}
+
+.chartError p {
+    margin: 0 0 0.75rem;
+}
+
 .responseList {
     display: grid;
     gap: 1rem;
@@ -343,6 +362,7 @@
 @media (max-width: 640px) {
     .pageHeader { margin-bottom: 1.25rem; }
     .dashboardGrid { grid-template-columns: 1fr; }
+    .chartContainer { height: 360px; }
 }
 
 /* Animations */

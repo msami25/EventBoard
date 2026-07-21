@@ -1,7 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis
+} from 'recharts';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate';
 import styles from './AdminDashboard.module.css';
+
+const truncateTitle = (value, maximumLength = 24) => (
+    value.length > maximumLength
+        ? `${value.slice(0, maximumLength - 1)}…`
+        : value
+);
 
 const formatDate = (value) => {
     if (!value) return 'Date unavailable';
@@ -31,6 +46,9 @@ const AdminDashboard = () => {
     const [statistics, setStatistics] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [bookingTallies, setBookingTallies] = useState([]);
+    const [chartLoading, setChartLoading] = useState(true);
+    const [chartError, setChartError] = useState('');
     const [retryToken, setRetryToken] = useState(0);
     const axiosPrivate = useAxiosPrivate();
 
@@ -54,6 +72,46 @@ const AdminDashboard = () => {
         };
 
         fetchStatistics();
+        return () => {
+            active = false;
+        };
+    }, [axiosPrivate, retryToken]);
+
+    useEffect(() => {
+        let active = true;
+
+        const fetchBookingTallies = async () => {
+            setChartLoading(true);
+            setChartError('');
+
+            try {
+                const response = await axiosPrivate.get('/Reports/booking-tallies', {
+                    params: {
+                        startDate: new Date(0).toISOString(),
+                        endDate: new Date().toISOString()
+                    }
+                });
+
+                if (active) {
+                    setBookingTallies(Array.isArray(response.data) ? response.data : []);
+                }
+            } catch (requestError) {
+                if (!active) return;
+
+                const status = requestError.response?.status;
+                if (status === 401) {
+                    setChartError('Your session has expired. Please sign in again.');
+                } else if (status === 403) {
+                    setChartError('Administrator access is required to view booking analytics.');
+                } else {
+                    setChartError('Booking analytics could not be loaded. Please try again.');
+                }
+            } finally {
+                if (active) setChartLoading(false);
+            }
+        };
+
+        fetchBookingTallies();
         return () => {
             active = false;
         };
@@ -122,6 +180,58 @@ const AdminDashboard = () => {
                     />
                 ))}
             </div>
+
+            <section className={`${styles.panel} ${styles.chartPanel}`}>
+                <h3 className={styles.panelTitle}>Booking Analytics by Event</h3>
+                {chartLoading ? (
+                    <p className={styles.panelEmpty}>Loading booking analytics...</p>
+                ) : chartError ? (
+                    <div className={styles.chartError} role="alert">
+                        <p>{chartError}</p>
+                        <button
+                            type="button"
+                            className={styles.retryButton}
+                            onClick={() => setRetryToken((value) => value + 1)}
+                        >
+                            Retry
+                        </button>
+                    </div>
+                ) : bookingTallies.length === 0 ? (
+                    <p className={styles.panelEmpty}>No booking data is available yet.</p>
+                ) : (
+                    <div
+                        className={styles.chartContainer}
+                        aria-label="Booking counts by event"
+                    >
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart
+                                data={bookingTallies}
+                                layout="vertical"
+                                margin={{ top: 8, right: 24, bottom: 8, left: 8 }}
+                            >
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                <XAxis type="number" allowDecimals={false} />
+                                <YAxis
+                                    dataKey="title"
+                                    type="category"
+                                    width={170}
+                                    tickFormatter={(title) => truncateTitle(title)}
+                                />
+                                <Tooltip
+                                    formatter={(value) => [value, 'Bookings']}
+                                    labelFormatter={(title) => title}
+                                />
+                                <Bar
+                                    dataKey="rsvpCount"
+                                    name="Bookings"
+                                    fill="#4f46e5"
+                                    radius={[0, 5, 5, 0]}
+                                />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                )}
+            </section>
 
             <div className={styles.dashboardGrid}>
                 <section className={styles.panel}>

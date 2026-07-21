@@ -11,13 +11,15 @@ public class EventServiceTests
 {
     private readonly Mock<IEventRepository> _eventRepository = new();
     private readonly Mock<ICategoryRepository> _categoryRepository = new();
+    private readonly Mock<IFileStorageService> _fileStorageService = new();
     private readonly EventService _service;
 
     public EventServiceTests()
     {
         _service = new EventService(
             _eventRepository.Object,
-            _categoryRepository.Object);
+            _categoryRepository.Object,
+            _fileStorageService.Object);
     }
 
     [Fact]
@@ -114,6 +116,7 @@ public class EventServiceTests
     public async Task DeleteAsync_ExistingEvent_UsesRepository()
     {
         var @event = TestDataFactory.GetValidEvent();
+        @event.ImagePath = "/uploads/event.png";
         _eventRepository
             .Setup(repository => repository.GetTrackedByIdAsync(@event.Id, CancellationToken.None))
             .ReturnsAsync(@event);
@@ -122,5 +125,47 @@ public class EventServiceTests
         _eventRepository.Verify(
             repository => repository.DeleteAsync(@event, CancellationToken.None),
             Times.Once);
+        _fileStorageService.Verify(
+            service => service.DeleteFileAsync(@event.ImagePath),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateImagePathAsync_DeletesPreviousImageAfterDatabaseUpdate()
+    {
+        var @event = TestDataFactory.GetValidEvent();
+        @event.ImagePath = "/uploads/previous.png";
+        _eventRepository
+            .Setup(repository => repository.GetTrackedByIdAsync(@event.Id, CancellationToken.None))
+            .ReturnsAsync(@event);
+
+        Assert.True(await _service.UpdateImagePathAsync(@event.Id, "/uploads/new.png"));
+
+        _eventRepository.Verify(
+            repository => repository.SaveChangesAsync(CancellationToken.None),
+            Times.Once);
+        _fileStorageService.Verify(
+            service => service.DeleteFileAsync("/uploads/previous.png"),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateImagePathAsync_DatabaseFailure_DoesNotDeletePreviousImage()
+    {
+        var @event = TestDataFactory.GetValidEvent();
+        @event.ImagePath = "/uploads/previous.png";
+        _eventRepository
+            .Setup(repository => repository.GetTrackedByIdAsync(@event.Id, CancellationToken.None))
+            .ReturnsAsync(@event);
+        _eventRepository
+            .Setup(repository => repository.SaveChangesAsync(CancellationToken.None))
+            .ThrowsAsync(new InvalidOperationException("Persistence failed."));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.UpdateImagePathAsync(@event.Id, "/uploads/new.png"));
+
+        _fileStorageService.Verify(
+            service => service.DeleteFileAsync(It.IsAny<string?>()),
+            Times.Never);
     }
 }

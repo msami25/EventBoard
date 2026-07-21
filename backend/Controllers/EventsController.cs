@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using EventBoard.Api.Dtos;
 using EventBoard.Api.Interfaces;
 using EventBoard.Api.Services;
+using EventBoard.Api.Utilities;
 using System.Security.Claims;
 
 namespace EventBoard.Api.Controllers;
@@ -57,8 +58,8 @@ public class EventsController : ControllerBase
     [HttpPost]
     [Authorize]
     [Consumes("multipart/form-data")]
-    [RequestSizeLimit(6_291_456)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 6_291_456)]
+    [RequestSizeLimit(FileValidator.MaxMultipartBodyLengthBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = FileValidator.MaxMultipartBodyLengthBytes)]
     public async Task<ActionResult<EventResponseDto>> PostEvent(
         [FromForm] CreateEventRequestDto request,
         CancellationToken cancellationToken)
@@ -128,6 +129,8 @@ public class EventsController : ControllerBase
     [HttpPost("{id}/upload-image")]
     [Authorize(Roles = "Admin")]
     [Consumes("multipart/form-data")]
+    [RequestSizeLimit(FileValidator.MaxMultipartBodyLengthBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = FileValidator.MaxMultipartBodyLengthBytes)]
     public async Task<IActionResult> UploadEventImage(
         int id,
         [FromForm] UploadEventImageRequestDto request,
@@ -152,13 +155,21 @@ public class EventsController : ControllerBase
             return BadRequest(new { message = result.ErrorMessage });
         }
 
-        if (!await _eventService.UpdateImagePathAsync(
-                id,
-                result.FilePath!,
-                cancellationToken))
+        try
+        {
+            if (!await _eventService.UpdateImagePathAsync(
+                    id,
+                    result.FilePath!,
+                    cancellationToken))
+            {
+                await _fileStorageService.DeleteFileAsync(result.FilePath!);
+                return NotFound(new { message = $"Event with ID {id} not found." });
+            }
+        }
+        catch
         {
             await _fileStorageService.DeleteFileAsync(result.FilePath!);
-            return NotFound(new { message = $"Event with ID {id} not found." });
+            throw;
         }
 
         _logger.LogInformation("Image uploaded for Event {EventId}: {ImagePath}", id, result.FilePath);

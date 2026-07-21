@@ -5,7 +5,8 @@ namespace EventBoard.Api.Utilities;
 /// </summary>
 public static class FileValidator
 {
-    private const long MaxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
+    public const long MaxFileSizeBytes = 5 * 1024 * 1024;
+    public const long MaxMultipartBodyLengthBytes = 6 * 1024 * 1024;
 
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {

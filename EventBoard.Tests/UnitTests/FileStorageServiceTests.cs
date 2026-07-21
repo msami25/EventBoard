@@ -54,6 +54,8 @@ public class FileStorageServiceTests
             await service.DeleteFileAsync("../sentinel.txt");
             Assert.True(File.Exists(sentinel));
 
+            await service.DeleteFileAsync("/uploads/missing.png");
+
             await service.DeleteFileAsync(result.FilePath);
             Assert.False(File.Exists(storedPath));
         }

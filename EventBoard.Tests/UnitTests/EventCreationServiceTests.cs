@@ -91,7 +91,7 @@ public class EventCreationServiceTests
             return Task.FromResult(FileUploadResultDto.Ok("/uploads/generated.png"));
         }
 
-        public Task DeleteFileAsync(string relativePath)
+        public Task DeleteFileAsync(string? relativePath)
         {
             DeletedPath = relativePath;
             return Task.CompletedTask;

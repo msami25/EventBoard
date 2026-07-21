@@ -55,14 +55,16 @@ public class SecurityResponseTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task Register_PersistsSubmittedUserName_WithoutReturningRefreshToken()
+    public async Task Register_HashesPassword_ForcesUserRole_AndDoesNotReturnRefreshToken()
     {
         var email = $"new-user-{Guid.NewGuid():N}@example.com";
+        const string password = "SecurePassword123!";
         var response = await _client.PostAsJsonAsync("/api/auth/register", new
         {
             userName = "new-user",
             email,
-            password = "SecurePassword123!"
+            password,
+            role = "Admin"
         });
 
         response.EnsureSuccessStatusCode();
@@ -73,6 +75,26 @@ public class SecurityResponseTests : IClassFixture<CustomWebApplicationFactory>
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var user = await context.Users.SingleAsync(candidate => candidate.Email == email);
         Assert.Equal("new-user", user.UserName);
+        Assert.Equal("User", user.Role);
+        Assert.NotEqual(password, user.PasswordHash);
+        Assert.True(BCrypt.Net.BCrypt.Verify(password, user.PasswordHash));
+    }
+
+    [Fact]
+    public async Task Register_RejectsDuplicateEmail()
+    {
+        var request = new
+        {
+            userName = "duplicate-user",
+            email = $"duplicate-{Guid.NewGuid():N}@example.com",
+            password = "SecurePassword123!"
+        };
+
+        var firstResponse = await _client.PostAsJsonAsync("/api/auth/register", request);
+        var duplicateResponse = await _client.PostAsJsonAsync("/api/auth/register", request);
+
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, duplicateResponse.StatusCode);
     }
 
     [Fact]

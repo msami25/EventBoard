@@ -7,13 +7,16 @@ public sealed class EventService : IEventService
 {
     private readonly IEventRepository _eventRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IFileStorageService _fileStorageService;
 
     public EventService(
         IEventRepository eventRepository,
-        ICategoryRepository categoryRepository)
+        ICategoryRepository categoryRepository,
+        IFileStorageService fileStorageService)
     {
         _eventRepository = eventRepository;
         _categoryRepository = categoryRepository;
+        _fileStorageService = fileStorageService;
     }
 
     public async Task<IReadOnlyList<EventResponseDto>> GetAllAsync(
@@ -69,6 +72,7 @@ public sealed class EventService : IEventService
         }
 
         await _eventRepository.DeleteAsync(@event, cancellationToken);
+        await _fileStorageService.DeleteFileAsync(@event.ImagePath);
         return true;
     }
 
@@ -93,8 +97,15 @@ public sealed class EventService : IEventService
             return false;
         }
 
+        var previousImagePath = @event.ImagePath;
         @event.ImagePath = imagePath;
         await _eventRepository.SaveChangesAsync(cancellationToken);
+
+        if (!string.Equals(previousImagePath, imagePath, StringComparison.OrdinalIgnoreCase))
+        {
+            await _fileStorageService.DeleteFileAsync(previousImagePath);
+        }
+
         return true;
     }
 }
