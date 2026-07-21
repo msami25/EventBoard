@@ -6,3 +6,6 @@
 !**/wwwroot/uploads/.gitkeep
 *.user
 .vs/
+.env
+.env.*
+!.env.example
