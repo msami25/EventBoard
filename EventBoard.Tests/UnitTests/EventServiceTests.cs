@@ -43,7 +43,7 @@ public class EventServiceTests
     public async Task CreateEventAsync_WithNullEvent_ThrowsArgumentNullException()
     {
         // Arrange
-        Event nullEvent = null;
+        Event nullEvent = null!;
 
         // Act & Assert
         await Assert.ThrowsAsync<ArgumentNullException>(() => _sut.CreateEventAsync(nullEvent));
@@ -84,7 +84,7 @@ public class EventServiceTests
     public async Task GetEventByIdAsync_WithNonExistingId_ReturnsNull()
     {
         // Arrange
-        _eventRepoMock.Setup(repo => repo.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((Event)null);
+        _eventRepoMock.Setup(repo => repo.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((Event?)null);
 
         // Act
         var result = await _sut.GetEventByIdAsync(999);
@@ -106,6 +106,16 @@ public class EventServiceTests
 
         // Assert
         _eventRepoMock.Verify(repo => repo.DeleteAsync(existingEvent), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteEventAsync_WithNonExistingId_DoesNotCallDelete()
+    {
+        _eventRepoMock.Setup(repo => repo.GetByIdAsync(999)).ReturnsAsync((Event?)null);
+
+        await _sut.DeleteEventAsync(999);
+
+        _eventRepoMock.Verify(repo => repo.DeleteAsync(It.IsAny<Event>()), Times.Never);
     }
 
     [Fact]
