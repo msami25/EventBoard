@@ -19,3 +19,8 @@ public sealed class UpdateEventRequestDto
     [Range(1, int.MaxValue)]
     public int CategoryId { get; init; }
 }
+
+public sealed class UploadEventImageRequestDto
+{
+    public IFormFile? File { get; init; }
+}

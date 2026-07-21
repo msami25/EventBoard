@@ -127,12 +127,13 @@ public class EventsController : ControllerBase
     /// </summary>
     [HttpPost("{id}/upload-image")]
     [Authorize(Roles = "Admin")]
+    [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadEventImage(
         int id,
-        [FromForm] IFormFile? file,
+        [FromForm] UploadEventImageRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (file == null)
+        if (request.File == null)
         {
             return BadRequest(new { message = "No file was received by the server." });
         }
@@ -143,7 +144,7 @@ public class EventsController : ControllerBase
         }
 
         // Delegate file upload to the service
-        var result = await _fileStorageService.UploadFileAsync(file);
+        var result = await _fileStorageService.UploadFileAsync(request.File);
 
         if (!result.Success)
         {
