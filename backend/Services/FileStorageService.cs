@@ -5,56 +5,64 @@ using EventBoard.Api.Utilities;
 namespace EventBoard.Api.Services;
 
 /// <summary>
-/// Handles secure file upload: validates files, generates GUID filenames, and saves to wwwroot/uploads
+/// Validates uploaded images and stores them under the public uploads directory.
 /// </summary>
-public class FileStorageService : IFileStorageService
+public sealed class FileStorageService : IFileStorageService
 {
+    private const int DefaultBufferSize = 4096;
+    private const string UnexpectedUploadError =
+        "An unexpected error occurred during file upload.";
+    private const string UploadsFolder = "uploads";
+    private const string WebRootFolder = "wwwroot";
+
     private readonly IWebHostEnvironment _environment;
     private readonly ILogger<FileStorageService> _logger;
-    private const string UploadsFolder = "uploads";
 
-    public FileStorageService(IWebHostEnvironment environment, ILogger<FileStorageService> logger)
+    public FileStorageService(
+        IWebHostEnvironment environment,
+        ILogger<FileStorageService> logger)
     {
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(logger);
+
         _environment = environment;
         _logger = logger;
     }
 
-    public async Task<FileUploadResultDto> UploadFileAsync(IFormFile file)
+    public async Task<FileUploadResultDto> UploadFileAsync(
+        IFormFile file,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            // 1. Validate the file (extension, content type, size, magic bytes)
-            var (isValid, errorMessage) = await FileValidator.ValidateAsync(file);
-            if (!isValid)
+            var validation = await FileValidator.ValidateAsync(file, cancellationToken);
+            if (!validation.IsValid)
             {
-                _logger.LogWarning("File validation failed: {ErrorMessage}", errorMessage);
-                return FileUploadResultDto.Fail(errorMessage!);
+                return HandleValidationFailure(validation.ErrorMessage);
             }
 
-            // 2. Ensure the uploads directory exists
-            var webRootPath = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
-            var uploadsPath = Path.Combine(webRootPath, UploadsFolder);
-            Directory.CreateDirectory(uploadsPath);
+            var uploadsDirectory = ResolveUploadsDirectory();
+            Directory.CreateDirectory(uploadsDirectory);
 
-            // 3. Generate a GUID-based filename (never trust the original filename)
-            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-            var guidFileName = $"{Guid.NewGuid()}{extension}";
-            var fullPath = Path.Combine(uploadsPath, guidFileName);
+            var storedFileName = GenerateStoredFileName(file.FileName);
+            var fullPath = Path.Combine(uploadsDirectory, storedFileName);
+            await SaveFileAsync(file, fullPath, cancellationToken);
 
-            // 4. Save the file asynchronously
-            await using var fileStream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true);
-            await file.CopyToAsync(fileStream);
-
-            // 5. Return the relative path
-            var relativePath = $"/{UploadsFolder}/{guidFileName}";
-            _logger.LogInformation("File uploaded successfully: {RelativePath}", relativePath);
+            var relativePath = BuildPublicRelativePath(storedFileName);
+            _logger.LogInformation(
+                "File uploaded successfully: {RelativePath}",
+                relativePath);
 
             return FileUploadResultDto.Ok(relativePath);
         }
-        catch (Exception ex)
+        catch (OperationCanceledException)
         {
-            _logger.LogError(ex, "Unexpected error during file upload");
-            return FileUploadResultDto.Fail("An unexpected error occurred during file upload.");
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Unexpected error during file upload");
+            return FileUploadResultDto.Fail(UnexpectedUploadError);
         }
     }
 
@@ -67,33 +75,96 @@ public class FileStorageService : IFileStorageService
 
         try
         {
-            var webRootPath = _environment.WebRootPath ??
-                Path.Combine(_environment.ContentRootPath, "wwwroot");
-            var uploadsPath = Path.GetFullPath(Path.Combine(webRootPath, UploadsFolder));
-            var uploadsPrefix = uploadsPath.TrimEnd(
-                Path.DirectorySeparatorChar,
-                Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            var normalizedRelativePath = relativePath
-                .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                .Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-            var fullPath = Path.GetFullPath(Path.Combine(webRootPath, normalizedRelativePath));
-
-            if (!fullPath.StartsWith(uploadsPrefix, StringComparison.OrdinalIgnoreCase))
+            var uploadsDirectory = ResolveUploadsDirectory();
+            var deletionTarget = ResolveDeletionTarget(relativePath, uploadsDirectory);
+            if (!IsInsideUploadsDirectory(deletionTarget, uploadsDirectory))
             {
-                _logger.LogWarning("Ignored deletion request outside the uploads directory.");
+                _logger.LogWarning(
+                    "Ignored deletion request outside the uploads directory.");
                 return Task.CompletedTask;
             }
 
-            if (File.Exists(fullPath))
+            if (File.Exists(deletionTarget))
             {
-                File.Delete(fullPath);
+                File.Delete(deletionTarget);
             }
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "Could not remove an orphaned event image.");
+            _logger.LogWarning(
+                exception,
+                "Could not remove an orphaned event image.");
         }
 
+        // File.Delete is synchronous; Task.Run would only move the blocking work.
         return Task.CompletedTask;
+    }
+
+    private FileUploadResultDto HandleValidationFailure(string? errorMessage)
+    {
+        var safeErrorMessage = errorMessage ?? UnexpectedUploadError;
+        _logger.LogWarning(
+            "File validation failed: {ErrorMessage}",
+            safeErrorMessage);
+        return FileUploadResultDto.Fail(safeErrorMessage);
+    }
+
+    private string ResolveUploadsDirectory()
+    {
+        var webRootPath = _environment.WebRootPath ??
+            Path.Combine(_environment.ContentRootPath, WebRootFolder);
+        return Path.GetFullPath(Path.Combine(webRootPath, UploadsFolder));
+    }
+
+    private static string GenerateStoredFileName(string clientFileName)
+    {
+        var extension = Path.GetExtension(clientFileName).ToLowerInvariant();
+        return $"{Guid.NewGuid()}{extension}";
+    }
+
+    private static async Task SaveFileAsync(
+        IFormFile file,
+        string fullPath,
+        CancellationToken cancellationToken)
+    {
+        await using var fileStream = new FileStream(
+            fullPath,
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None,
+            DefaultBufferSize,
+            useAsync: true);
+        await file.CopyToAsync(fileStream, cancellationToken);
+    }
+
+    private static string BuildPublicRelativePath(string storedFileName)
+    {
+        return $"/{UploadsFolder}/{storedFileName}";
+    }
+
+    private static string ResolveDeletionTarget(
+        string relativePath,
+        string uploadsDirectory)
+    {
+        var webRootPath = Directory.GetParent(uploadsDirectory)?.FullName ??
+            throw new InvalidOperationException("The uploads directory has no web root.");
+        var normalizedRelativePath = relativePath
+            .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+        return Path.GetFullPath(Path.Combine(webRootPath, normalizedRelativePath));
+    }
+
+    private static bool IsInsideUploadsDirectory(
+        string candidatePath,
+        string uploadsDirectory)
+    {
+        var uploadsPrefix = uploadsDirectory.TrimEnd(
+            Path.DirectorySeparatorChar,
+            Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var comparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+
+        return candidatePath.StartsWith(uploadsPrefix, comparison);
     }
 }

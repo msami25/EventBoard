@@ -11,9 +11,11 @@ public sealed class TestFileStorageService : IFileStorageService
 
     public IReadOnlyCollection<string> StoredPaths => _storedPaths;
 
-    public async Task<FileUploadResultDto> UploadFileAsync(IFormFile file)
+    public async Task<FileUploadResultDto> UploadFileAsync(
+        IFormFile file,
+        CancellationToken cancellationToken = default)
     {
-        var validation = await FileValidator.ValidateAsync(file);
+        var validation = await FileValidator.ValidateAsync(file, cancellationToken);
         if (!validation.IsValid)
         {
             return FileUploadResultDto.Fail(validation.ErrorMessage!);

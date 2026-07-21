@@ -11,7 +11,9 @@ public interface IFileStorageService
     /// Validates and saves the uploaded file to wwwroot/uploads.
     /// Returns a result DTO with the relative path on success or an error message on failure.
     /// </summary>
-    Task<FileUploadResultDto> UploadFileAsync(IFormFile file);
+    Task<FileUploadResultDto> UploadFileAsync(
+        IFormFile file,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a previously generated upload path when a later operation fails.

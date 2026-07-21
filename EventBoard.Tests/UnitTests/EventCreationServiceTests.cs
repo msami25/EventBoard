@@ -83,7 +83,9 @@ public class EventCreationServiceTests
     {
         public string? DeletedPath { get; private set; }
 
-        public Task<FileUploadResultDto> UploadFileAsync(IFormFile file)
+        public Task<FileUploadResultDto> UploadFileAsync(
+            IFormFile file,
+            CancellationToken cancellationToken = default)
         {
             return Task.FromResult(FileUploadResultDto.Ok("/uploads/generated.png"));
         }

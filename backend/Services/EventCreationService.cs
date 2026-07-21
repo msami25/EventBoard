@@ -56,7 +56,9 @@ public sealed class EventCreationService : IEventCreationService
                 Message: "An event image is required.");
         }
 
-        var upload = await _fileStorageService.UploadFileAsync(request.Image);
+        var upload = await _fileStorageService.UploadFileAsync(
+            request.Image,
+            cancellationToken);
         if (!upload.Success || string.IsNullOrWhiteSpace(upload.FilePath))
         {
             return new EventCreationResult(

@@ -158,7 +158,10 @@ public class EventsController : ControllerBase
     /// </summary>
     [HttpPost("{id}/upload-image")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UploadEventImage(int id, [FromForm] IFormFile? file)
+    public async Task<IActionResult> UploadEventImage(
+        int id,
+        [FromForm] IFormFile? file,
+        CancellationToken cancellationToken)
     {
         if (file == null)
         {
@@ -173,7 +176,7 @@ public class EventsController : ControllerBase
         }
 
         // Delegate file upload to the service
-        var result = await _fileStorageService.UploadFileAsync(file);
+        var result = await _fileStorageService.UploadFileAsync(file, cancellationToken);
 
         if (!result.Success)
         {

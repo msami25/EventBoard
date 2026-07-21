@@ -31,7 +31,9 @@ public static class FileValidator
     /// Runs all validations on the uploaded file.
     /// Returns (true, null) on success or (false, errorMessage) on failure.
     /// </summary>
-    public static async Task<(bool IsValid, string? ErrorMessage)> ValidateAsync(IFormFile file)
+    public static async Task<(bool IsValid, string? ErrorMessage)> ValidateAsync(
+        IFormFile file,
+        CancellationToken cancellationToken = default)
     {
         if (file == null || file.Length == 0)
         {
@@ -53,7 +55,10 @@ public static class FileValidator
 
         // 4. Validate file signature (magic bytes)
         using var stream = file.OpenReadStream();
-        var signatureResult = await ValidateFileSignatureAsync(stream, extension);
+        var signatureResult = await ValidateFileSignatureAsync(
+            stream,
+            extension,
+            cancellationToken);
         if (!signatureResult.IsValid) return signatureResult;
 
         return (true, null);
@@ -88,7 +93,10 @@ public static class FileValidator
         return (true, null);
     }
 
-    public static async Task<(bool IsValid, string? ErrorMessage)> ValidateFileSignatureAsync(Stream fileStream, string extension)
+    public static async Task<(bool IsValid, string? ErrorMessage)> ValidateFileSignatureAsync(
+        Stream fileStream,
+        string extension,
+        CancellationToken cancellationToken = default)
     {
         if (!FileSignatures.TryGetValue(extension, out var signatures))
         {
@@ -99,7 +107,9 @@ public static class FileValidator
         var maxLength = signatures.Max(s => s.Length);
         var headerBytes = new byte[maxLength];
         fileStream.Position = 0;
-        var bytesRead = await fileStream.ReadAsync(headerBytes.AsMemory(0, maxLength));
+        var bytesRead = await fileStream.ReadAsync(
+            headerBytes.AsMemory(0, maxLength),
+            cancellationToken);
         fileStream.Position = 0; // Reset for subsequent reads
 
         if (bytesRead < maxLength)

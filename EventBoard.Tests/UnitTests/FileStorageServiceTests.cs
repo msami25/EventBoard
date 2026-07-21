@@ -10,6 +10,24 @@ namespace EventBoard.Tests.UnitTests;
 public class FileStorageServiceTests
 {
     [Fact]
+    public void Constructor_NullEnvironment_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => new FileStorageService(
+            null!,
+            NullLogger<FileStorageService>.Instance));
+    }
+
+    [Fact]
+    public void Constructor_NullLogger_ThrowsArgumentNullException()
+    {
+        var environment = new Mock<IWebHostEnvironment>();
+
+        Assert.Throws<ArgumentNullException>(() => new FileStorageService(
+            environment.Object,
+            null!));
+    }
+
+    [Fact]
     public async Task UploadFileAsync_ValidPng_ReturnsSuccessfulUploadsPath()
     {
         using var context = new TemporaryStorageContext();
@@ -143,6 +161,23 @@ public class FileStorageServiceTests
         Assert.True(result.Success);
         Assert.True(File.Exists(context.GetStoredPath(result.FilePath!)));
         Assert.StartsWith(Path.Combine(context.ContentRoot, "wwwroot"), context.UploadsPath);
+    }
+
+    [Fact]
+    public async Task UploadFileAsync_CanceledRequest_ThrowsOperationCanceledException()
+    {
+        using var context = new TemporaryStorageContext();
+        var file = CreateFile(
+            EventCreationTestData.ValidPngBytes,
+            "event.png",
+            "image/png");
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            context.Service.UploadFileAsync(file, cancellation.Token));
+
+        Assert.False(Directory.Exists(context.UploadsPath));
     }
 
     [Fact]
