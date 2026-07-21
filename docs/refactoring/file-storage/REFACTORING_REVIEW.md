@@ -57,7 +57,20 @@ refactoring.
 
 ## Test evidence
 
-Characterization and final results will be appended as the work proceeds.
+Characterization tests were added before any production refactor and executed
+against the original `FileStorageService`:
+
+- Targeted command: `dotnet test EventBoard.Tests/EventBoard.Tests.csproj --filter FullyQualifiedName~FileStorageServiceTests`
+- Targeted result: 14 passed, 0 failed, 0 skipped.
+- Full command: `dotnet test EventBoard.Tests/EventBoard.Tests.csproj`
+- Full result: 101 passed, 0 failed, 0 skipped.
+
+An initial test-fixture failure occurred because the traversal test attempted to
+write its sentinel before creating its unique content-root directory. The
+fixture was corrected without changing production code. A sandboxed full-suite
+attempt also lacked permission for the Windows EventLog provider; rerunning the
+same suite with host permissions passed. Neither failure represented an
+application behavior change.
 
 ## Commit history
 
