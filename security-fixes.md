@@ -32,7 +32,7 @@ zero-count events, descending tally order, and both report routes.
   confirms the event table remains available.
 - Full backend build and test results are recorded below.
 
-Commit hash: pending
+Commit hash: 6535ed8
 
 ## 2. XSS
 
@@ -67,7 +67,7 @@ referrer policy as defense in depth.
   payloads remain data in an `application/json` response without application
   double-encoding.
 
-Commit hash: pending
+Commit hash: 6535ed8
 
 ## 3. Missing Authentication and Authorization
 
@@ -98,7 +98,7 @@ guards remain usability controls only.
 - Existing tests continue to cover protected dashboard, event creation, RSVP,
   user-management, statistics, and report endpoints.
 
-Commit hash: pending
+Commit hash: 6535ed8
 
 ## 4. Sensitive Data Exposure
 
@@ -150,7 +150,7 @@ Axios error objects.
 - Existing response tests verify secrets are absent from API DTOs.
 - A tracked-file credential scan was repeated after the changes.
 
-Commit hash: pending
+Commit hash: 6535ed8
 
 ## 5. IDOR
 
@@ -180,7 +180,7 @@ controls were retained and additional denial coverage was added.
 - Existing tests verify client-supplied RSVP and organizer IDs are ignored and
   dashboard results are isolated by authenticated identity.
 
-Commit hash: pending
+Commit hash: 6535ed8
 
 ## 6. Security Misconfiguration
 
@@ -210,7 +210,7 @@ server-side log events.
   500 `application/problem+json` response without exception detail, type, or
   stack data.
 
-Commit hash: pending
+Commit hash: 6535ed8
 
 ## Gate verification
 
