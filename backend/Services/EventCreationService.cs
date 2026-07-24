@@ -79,6 +79,10 @@ public sealed class EventCreationService : IEventCreationService
         {
             _context.Events.Add(@event);
             await _context.SaveChangesAsync(cancellationToken);
+            _logger.LogInformation(
+                "Event {EventId} created in category {CategoryId}.",
+                @event.Id,
+                @event.CategoryId);
         }
         catch (Exception exception)
         {

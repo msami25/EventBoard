@@ -68,7 +68,8 @@ Validated tool versions are recorded in [EVIDENCE.md](EVIDENCE.md).
    docker compose ps
    ```
 
-4. Open `http://localhost:8080`.
+4. Open the application at `http://localhost:8080` and the local Seq dashboard
+   at `http://localhost:5341`.
 
 5. Inspect logs when needed:
 
@@ -82,7 +83,9 @@ Validated tool versions are recorded in [EVIDENCE.md](EVIDENCE.md).
    docker compose down
    ```
 
-The `sqlserver-data` and `event-uploads` named volumes preserve database and upload data across ordinary `down`/`up` cycles. `docker compose down -v` permanently removes that local data.
+The `sqlserver-data`, `event-uploads`, and `seq-data` named volumes preserve
+database, upload, and log data across ordinary `down`/`up` cycles.
+`docker compose down -v` permanently removes that local data.
 
 ### Docker services
 
@@ -91,8 +94,21 @@ The `sqlserver-data` and `event-uploads` named volumes preserve database and upl
 | `frontend` | 80 | `${EVENTBOARD_HTTP_PORT:-8080}` | Nginx, SPA assets, API/upload proxy |
 | `api` | 8080 | Internal only | ASP.NET Core API and static uploads |
 | `sqlserver` | 1433 | Internal only | SQL Server Express database |
+| `seq` | 80 UI/API; 5341 ingestion | `5341` maps to UI/API port 80 | Local structured-log dashboard and ingestion |
 
-Compose waits for SQL Server health before starting the API and for API health before starting the frontend. The current API container probe calls the database-backed public events endpoint.
+Compose waits for SQL Server health before starting the API and for API health
+before starting the frontend. The API `/health` probe includes an EF Core
+database check. Successful health noise is excluded from normal sinks, while
+warnings and failures remain visible. The
+API sends structured events to `http://seq:5341` over the Compose network and
+does not depend on Seq startup, so a monitoring outage cannot block the API or
+its Console sink.
+
+The Compose Seq instance explicitly opts out of authentication for local
+development. Never expose this profile publicly. Production deployments must
+enable Seq authentication, restrict dashboard access, require an ingestion API
+key, use TLS, and supply credentials through a secret store rather than tracked
+configuration.
 
 ## Run on the host
 
@@ -126,6 +142,7 @@ variables, .NET user secrets, or an appropriate deployment secret store.
 | `JWT_ISSUER` | No | JWT issuer; defaults to `EventBoardApi` |
 | `JWT_AUDIENCE` | No | JWT audience; defaults to `EventBoardClient` |
 | `WEATHER_API_KEY` | No | OpenWeather key; weather degrades gracefully when absent |
+| `Seq__ServerUrl` | No on host; set by Compose | Seq ingestion URL; defaults to `http://localhost:5341`, while Compose uses `http://seq:5341` |
 
 The API connection string is assembled inside Compose and uses the internal `sqlserver` service name. Browser-facing code uses the relative `/api` base path and never exposes Docker service names.
 
@@ -182,6 +199,12 @@ npm run build --prefix event-board-frontend
 docker compose config
 docker compose build
 ```
+
+Request completion events include `RequestMethod`, `RequestPath`, `StatusCode`,
+`Elapsed`, `RequestId`, `Application`, and `Environment`. Responses also return
+the identifier in `X-Request-ID`. Successful health-check noise is suppressed.
+Operational incident procedures and tested Seq
+queries are in [runbook.md](runbook.md).
 
 On Windows systems that block `npm.ps1`, use `npm.cmd` with the same arguments. The most recent exact results and warnings are in [EVIDENCE.md](EVIDENCE.md).
 

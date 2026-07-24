@@ -7,11 +7,43 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Polly;
 using Polly.Extensions.Http;
+using Serilog;
+using Serilog.Context;
+using Serilog.Events;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, services, loggerConfiguration) =>
+{
+    loggerConfiguration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .Enrich.WithProperty("Application", "EventBoard.Api")
+        .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName)
+        .Filter.ByExcluding(logEvent =>
+            logEvent.Properties.TryGetValue("RequestPath", out var requestPath) &&
+            requestPath is ScalarValue { Value: string path } &&
+            string.Equals(path, "/health", StringComparison.OrdinalIgnoreCase) &&
+            (logEvent.Level < LogEventLevel.Warning ||
+             (logEvent.Level == LogEventLevel.Warning &&
+              logEvent.Properties.TryGetValue("SourceContext", out var sourceContext) &&
+              sourceContext is ScalarValue
+              {
+                  Value: "Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware"
+              })))
+        .WriteTo.Console();
+
+    if (!context.HostingEnvironment.IsEnvironment("Testing"))
+    {
+        var seqServerUrl = context.Configuration["Seq:ServerUrl"]
+            ?? "http://localhost:5341";
+        loggerConfiguration.WriteTo.Seq(seqServerUrl);
+    }
+});
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
@@ -60,6 +92,8 @@ builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAdminStatisticsService, AdminStatisticsService>();
 builder.Services.AddScoped<IEventCreationService, EventCreationService>();
 builder.Services.AddScoped<EventRsvpReport>();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>("database");
 
 // Register token blacklist service (in-memory)
 builder.Services.AddSingleton<ITokenBlacklist, InMemoryTokenBlacklist>();
@@ -233,6 +267,41 @@ if (!app.Environment.IsEnvironment("Testing") &&
     }
 }
 
+app.UseSerilogRequestLogging(options =>
+{
+    options.MessageTemplate =
+        "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
+    options.GetLevel = (httpContext, _, exception) =>
+    {
+        if (httpContext.Request.Path.StartsWithSegments("/health") &&
+            exception == null &&
+            httpContext.Response.StatusCode < StatusCodes.Status500InternalServerError)
+        {
+            return LogEventLevel.Debug;
+        }
+
+        return exception != null ||
+               httpContext.Response.StatusCode >= StatusCodes.Status500InternalServerError
+            ? LogEventLevel.Error
+            : LogEventLevel.Information;
+    };
+    options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+    {
+        diagnosticContext.Set("RequestId", httpContext.TraceIdentifier);
+    };
+});
+
+app.Use(async (httpContext, next) =>
+{
+    var requestId = httpContext.TraceIdentifier;
+    httpContext.Response.Headers["X-Request-ID"] = requestId;
+
+    using (LogContext.PushProperty("RequestId", requestId))
+    {
+        await next();
+    }
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -260,6 +329,7 @@ app.UseCors("ReactPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();

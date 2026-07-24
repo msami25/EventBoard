@@ -6,12 +6,46 @@ using EventBoard.Api.Services;
 using EventBoard.Tests.TestHelpers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EventBoard.Tests.UnitTests;
 
 public class EventCreationServiceTests
 {
+    [Fact]
+    public async Task SuccessfulCreation_RecordsStructuredApplicationEvent()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"SuccessfulEventCreation_{Guid.NewGuid()}")
+            .Options;
+        await using var context = new AppDbContext(options);
+        var userId = Guid.NewGuid();
+        context.Users.Add(new User
+        {
+            Id = userId,
+            UserName = "Creator",
+            Email = "creator@test.com",
+            PasswordHash = "hash"
+        });
+        context.Categories.Add(new Category { Id = 1, Name = "Community" });
+        await context.SaveChangesAsync();
+        var logger = new RecordingLogger<EventCreationService>();
+        var service = new EventCreationService(
+            context,
+            new RecordingStorageService(),
+            logger);
+
+        var result = await service.CreateAsync(userId, CreateRequest());
+
+        Assert.Equal(EventCreationOutcome.Success, result.Outcome);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(result.Event!.Id, entry["EventId"]);
+        Assert.Equal(1, entry["CategoryId"]);
+        Assert.DoesNotContain("Password", entry.Keys);
+        Assert.DoesNotContain("Token", entry.Keys);
+    }
+
     [Fact]
     public async Task DatabaseFailure_RemovesNewlyUploadedImage()
     {
@@ -92,6 +126,33 @@ public class EventCreationServiceTests
         {
             DeletedPath = relativePath;
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class RecordingLogger<T> : ILogger<T>
+    {
+        public List<IReadOnlyDictionary<string, object?>> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (state is not IEnumerable<KeyValuePair<string, object?>> properties)
+            {
+                return;
+            }
+
+            Entries.Add(properties.ToDictionary(
+                property => property.Key,
+                property => property.Value));
         }
     }
 }

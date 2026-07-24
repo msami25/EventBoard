@@ -27,6 +27,6 @@ ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=45s --retries=6 \
-    CMD curl --fail --silent --show-error http://localhost:8080/api/events > /dev/null || exit 1
+    CMD curl --fail --silent --show-error http://localhost:8080/health > /dev/null || exit 1
 
 ENTRYPOINT ["dotnet", "EventBoard.Api.dll"]
