@@ -69,7 +69,7 @@ const ImageUpload = ({ eventId, currentImage, onUploadSuccess }) => {
             setPreview(null);
             if (fileInputRef.current) fileInputRef.current.value = '';
         } catch (err) {
-            console.error('Upload failed', err);
+            console.error('Upload failed');
             setError(err.response?.data?.message || 'Failed to upload image.');
         } finally {
             setUploading(false);

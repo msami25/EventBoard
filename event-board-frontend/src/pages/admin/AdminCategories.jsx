@@ -20,8 +20,8 @@ const AdminCategories = () => {
         try {
             const res = await axiosPublic.get('/Categories');
             setCategories(res.data);
-        } catch (err) {
-            console.error(err);
+        } catch {
+            console.error('Failed to load categories');
         } finally {
             setLoading(false);
         }
@@ -35,7 +35,7 @@ const AdminCategories = () => {
             setNewCategory('');
             fetchCategories();
             toast.success('Category created');
-        } catch (err) {
+        } catch {
             toast.error('Failed to create category');
         }
     };
@@ -51,7 +51,7 @@ const AdminCategories = () => {
             fetchCategories();
             toast.success('Category deleted');
             setDeleteDialog({ isOpen: false, categoryId: null });
-        } catch (err) {
+        } catch {
             toast.error('Failed to delete category');
             setDeleteDialog({ isOpen: false, categoryId: null });
         }

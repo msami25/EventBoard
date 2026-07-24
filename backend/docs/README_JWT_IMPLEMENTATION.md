@@ -28,7 +28,7 @@ Choose one method:
 ```json
 {
   "Jwt": {
-	"SecretKey": "YOUR_GENERATED_KEY_HERE",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"ExpirationMinutes": 60
@@ -42,7 +42,7 @@ Choose one method:
 ```bash
 curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Password123!"}'
+  -d '{"email":"user@example.com","password":"<set-password-at-runtime>"}'
 ```
 
 **Response includes JWT token:**
@@ -182,7 +182,7 @@ Signature: HMACSHA256(header.payload, secretKey)
 ```json
 {
   "Jwt": {
-	"SecretKey": "your-secret-key-min-32-characters",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"ExpirationMinutes": 60

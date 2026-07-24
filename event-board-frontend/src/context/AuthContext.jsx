@@ -21,7 +21,7 @@ export const AuthProvider = ({ children }) => {
                     user: decoded,
                     roles: decoded.role || decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
                 });
-            } catch (err) {
+            } catch {
                 console.error("Invalid token in storage");
                 localStorage.removeItem('accessToken');
             }
@@ -49,8 +49,8 @@ export const AuthProvider = ({ children }) => {
             await axiosPublic.post('/Auth/logout', {}, {
                 headers: { 'Authorization': `Bearer ${auth?.accessToken}` }
             });
-        } catch (err) {
-            console.error("Logout failed", err);
+        } catch {
+            console.error("Logout failed");
         } finally {
             setAuth(null);
             localStorage.removeItem('accessToken');
@@ -74,7 +74,7 @@ export const AuthProvider = ({ children }) => {
                 return accessToken;
             }
         } catch (err) {
-            console.error("Refresh token failed", err);
+            console.error("Refresh token failed");
             setAuth(null);
             localStorage.removeItem('accessToken');
             throw err;

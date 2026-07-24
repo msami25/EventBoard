@@ -262,7 +262,7 @@ Output:                 bin\Debug\net8.0\EventBoard.Api.dll
 ```json
 {
   "Jwt": {
-	"SecretKey": "your-super-secret-key-min-32-characters-long",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"AccessTokenMinutes": 15,

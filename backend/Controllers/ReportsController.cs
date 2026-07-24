@@ -9,25 +9,24 @@ namespace EventBoard.Api.Controllers;
 [Authorize(Roles = "Admin")]
 public class ReportsController : ControllerBase
 {
-    private readonly IConfiguration _configuration;
+    private readonly EventRsvpReport _report;
 
-    public ReportsController(IConfiguration configuration)
+    public ReportsController(EventRsvpReport report)
     {
-        _configuration = configuration;
+        _report = report;
     }
 
     [HttpGet("rsvp-tallies")]
     [HttpGet("booking-tallies")]
     public async Task<IActionResult> GetRsvpTallies(
         DateTime startDate,
-        DateTime endDate)
+        DateTime endDate,
+        CancellationToken cancellationToken)
     {
-        var report = new EventRsvpReport();
-
-        var result = await report.GetRsvpTalliesAsync(
-            _configuration.GetConnectionString("DefaultConnection")!,
+        var result = await _report.GetRsvpTalliesAsync(
             startDate,
-            endDate);
+            endDate,
+            cancellationToken);
 
         return Ok(result);
     }

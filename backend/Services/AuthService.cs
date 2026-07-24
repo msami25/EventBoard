@@ -82,7 +82,7 @@ public class AuthService : IAuthService
 
             await _refreshTokenRepository.AddRefreshTokenAsync(refreshToken);
 
-            _logger.LogInformation($"User registered successfully: {user.Email}");
+            _logger.LogInformation("User registration completed.");
 
             return new AuthResponse
             {
@@ -101,9 +101,9 @@ public class AuthService : IAuthService
                 RefreshTokenExpiration = refreshToken.ExpiresAt
             };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError($"Error during registration: {ex.Message}");
+            _logger.LogError("User registration failed.");
             return new AuthResponse
             {
                 Success = false,
@@ -171,7 +171,7 @@ public class AuthService : IAuthService
 
             await _refreshTokenRepository.AddRefreshTokenAsync(refreshToken);
 
-            _logger.LogInformation($"User logged in successfully: {user.Email}");
+            _logger.LogInformation("User login completed.");
 
             return new AuthResponse
             {
@@ -190,9 +190,9 @@ public class AuthService : IAuthService
                 RefreshTokenExpiration = refreshToken.ExpiresAt
             };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError($"Error during login: {ex.Message}");
+            _logger.LogError("User login failed.");
             return new AuthResponse
             {
                 Success = false,
@@ -263,7 +263,7 @@ public class AuthService : IAuthService
             };
             await _refreshTokenRepository.AddRefreshTokenAsync(newRefreshToken);
 
-            _logger.LogInformation($"Tokens refreshed for user: {user.Email}");
+            _logger.LogInformation("Authentication tokens refreshed.");
 
             return new AuthResponse
             {
@@ -282,9 +282,9 @@ public class AuthService : IAuthService
                 RefreshTokenExpiration = newRefreshToken.ExpiresAt
             };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError($"Error refreshing tokens: {ex.Message}");
+            _logger.LogError("Authentication token refresh failed.");
             return new AuthResponse
             {
                 Success = false,
@@ -318,9 +318,9 @@ public class AuthService : IAuthService
                 Message = "Logged out successfully."
             };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError($"Error during logout: {ex.Message}");
+            _logger.LogError("User logout failed.");
             return new LogoutResponse
             {
                 Success = false,

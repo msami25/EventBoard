@@ -12,7 +12,7 @@
 ```json
 {
   "email": "user@example.com",
-  "password": "SecurePassword123!"
+  "password": "<set-password-at-runtime>"
 }
 ```
 
@@ -58,7 +58,7 @@
 ```json
 {
   "email": "user@example.com",
-  "password": "SecurePassword123!"
+  "password": "<set-password-at-runtime>"
 }
 ```
 

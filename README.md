@@ -57,7 +57,8 @@ Validated tool versions are recorded in [EVIDENCE.md](EVIDENCE.md).
    Copy-Item .env.example .env
    ```
 
-2. Set unique local values for `MSSQL_SA_PASSWORD` and `JWT_SECRET_KEY` in `.env`. Do not commit this file.
+2. Set unique local values for `MSSQL_SA_PASSWORD`, `JWT_SECRET_KEY`, and
+   `SEED_ADMIN_PASSWORD` in `.env`. Do not commit this file.
 
 3. Validate and start the stack:
 
@@ -110,7 +111,8 @@ npm run dev --prefix event-board-frontend
 
 The checked-in development profile serves the API at `http://localhost:5100`; Vite normally serves the frontend at `http://localhost:5173`. The frontend fallback API URL is `http://localhost:5100/api`, and the API CORS policy permits `http://localhost:5173`.
 
-The checked-in development signing value is for local development only. Supply secrets from an appropriate secret store in any shared or deployed environment.
+No signing key or seed password is checked in. Supply them through environment
+variables, .NET user secrets, or an appropriate deployment secret store.
 
 ## Configuration
 
@@ -118,6 +120,8 @@ The checked-in development signing value is for local development only. Supply s
 |---|---|---|
 | `MSSQL_SA_PASSWORD` | Yes | Local SQL Server `sa` password |
 | `JWT_SECRET_KEY` | Yes | Symmetric JWT signing key |
+| `SEED_ADMIN_PASSWORD` | On a fresh database | Initial administrator password; startup fails closed when the administrator must be created and this is absent |
+| `SEED_SAMPLE_USER_PASSWORD` | No | Optional shared password for local sample users; when absent, sample accounts receive random unknown passwords |
 | `EVENTBOARD_HTTP_PORT` | No | Frontend host port; defaults to `8080` |
 | `JWT_ISSUER` | No | JWT issuer; defaults to `EventBoardApi` |
 | `JWT_AUDIENCE` | No | JWT audience; defaults to `EventBoardClient` |
@@ -161,7 +165,11 @@ Response DTOs exclude password hashes, refresh tokens, and navigation graphs. Ow
 
 ## Development seed data
 
-Local startup seeds an administrator and sample accounts/events only when missing. The account identifiers and development-only passwords are defined in `backend/Data/DbInitializer.cs`; they are not duplicated in documentation so this repository does not present them as deployable credentials. Replace or disable seed credentials outside local evaluation.
+Startup seeds an administrator and sample accounts/events only when missing. No
+seed password is stored in source. A fresh database requires
+`SeedData__AdminPassword` (mapped from `SEED_ADMIN_PASSWORD` by Compose);
+sample accounts receive random unknown passwords unless
+`SeedData__SampleUserPassword` is explicitly supplied for local evaluation.
 
 ## Validation
 

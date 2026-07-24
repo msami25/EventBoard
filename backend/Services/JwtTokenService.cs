@@ -79,13 +79,15 @@ public class JwtTokenService : IJwtTokenService
             var tokenHandler = new JwtSecurityTokenHandler();
             var token = tokenHandler.CreateToken(tokenDescriptor);
 
-            _logger.LogInformation($"Access token generated for user: {user.Email} (expires in {AccessTokenExpirationMinutes} min)");
+            _logger.LogDebug(
+                "Access token generated with a {LifetimeMinutes}-minute lifetime.",
+                AccessTokenExpirationMinutes);
 
             return tokenHandler.WriteToken(token);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError($"Error generating access token: {ex.Message}");
+            _logger.LogError("Access token generation failed.");
             throw;
         }
     }
@@ -110,13 +112,13 @@ public class JwtTokenService : IJwtTokenService
                 .Replace("/", "_")
                 .TrimEnd('=');
 
-            _logger.LogInformation($"Refresh token generated (length: {refreshToken.Length})");
+            _logger.LogDebug("Refresh token generated.");
 
             return refreshToken;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError($"Error generating refresh token: {ex.Message}");
+            _logger.LogError("Refresh token generation failed.");
             throw;
         }
     }

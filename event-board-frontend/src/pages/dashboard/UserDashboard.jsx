@@ -31,8 +31,8 @@ const UserDashboard = () => {
                     setMyEvents(Array.isArray(eventsResponse.data) ? eventsResponse.data : []);
                     setMyRsvps(Array.isArray(rsvpsResponse.data) ? rsvpsResponse.data : []);
                 }
-            } catch (requestError) {
-                console.error('Failed to load user dashboard', requestError);
+            } catch {
+                console.error('Failed to load user dashboard');
                 if (!cancelled) {
                     setError('Could not load your dashboard. Please try again.');
                 }

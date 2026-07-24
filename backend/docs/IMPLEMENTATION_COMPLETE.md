@@ -311,7 +311,7 @@ curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
 	"email": "newuser@example.com",
-	"password": "SecurePassword123!"
+	"password": "<set-password-at-runtime>"
   }'
 ```
 
@@ -335,7 +335,7 @@ curl -X POST http://localhost:5000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
 	"email": "user@example.com",
-	"password": "SecurePassword123!"
+	"password": "<set-password-at-runtime>"
   }'
 ```
 

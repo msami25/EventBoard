@@ -358,7 +358,7 @@ dotnet run
 # 4. Test register
 curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Password123!"}'
+  -d '{"email":"user@example.com","password":"<set-password-at-runtime>"}'
 
 # 5. You'll get a JWT token!
 ```

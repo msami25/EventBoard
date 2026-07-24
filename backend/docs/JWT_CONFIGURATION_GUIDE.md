@@ -20,7 +20,7 @@ This document explains the JWT configuration for the EventBoard API and provides
 // appsettings.Development.json
 {
   "Jwt": {
-	"SecretKey": "your-super-secret-key-min-32-characters-long-change-this!!!",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"AccessTokenMinutes": 15,
@@ -243,7 +243,7 @@ Response.Cookies.Append("refreshToken", token, new CookieOptions
 # Register user
 curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Password123!"}'
+  -d '{"email":"user@example.com","password":"<set-password-at-runtime>"}'
 
 # Response includes AccessToken (JWT) and RefreshToken (httpOnly cookie)
 

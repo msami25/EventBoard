@@ -1,19 +1,20 @@
 using EventBoard.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 
 namespace EventBoard.Api.Data;
 
 public static class DbInitializer
 {
     private const string AdminEmail = "admin@eventboard.com";
-    private const string AdminPassword = "Admin123!";
 
     public static async Task InitializeAsync(
         AppDbContext context,
+        IConfiguration configuration,
         CancellationToken cancellationToken = default)
     {
         var categories = await SeedCategoriesAsync(context, cancellationToken);
-        var users = await SeedUsersAsync(context, cancellationToken);
+        var users = await SeedUsersAsync(context, configuration, cancellationToken);
         var events = await SeedEventsAsync(context, categories, users, cancellationToken);
 
         await SeedRsvpsAsync(context, events, users, cancellationToken);
@@ -46,6 +47,7 @@ public static class DbInitializer
 
     private static async Task<List<User>> SeedUsersAsync(
         AppDbContext context,
+        IConfiguration configuration,
         CancellationToken cancellationToken)
     {
         var users = await context.Users.ToListAsync(cancellationToken);
@@ -55,11 +57,18 @@ public static class DbInitializer
 
         if (admin == null)
         {
+            var adminPassword = configuration["SeedData:AdminPassword"];
+            if (string.IsNullOrWhiteSpace(adminPassword))
+            {
+                throw new InvalidOperationException(
+                    "SeedData:AdminPassword must be supplied when creating the initial administrator.");
+            }
+
             admin = new User
             {
                 UserName = "admin",
                 Email = AdminEmail,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(AdminPassword),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),
                 Role = "Admin"
             };
             users.Add(admin);
@@ -104,12 +113,16 @@ public static class DbInitializer
                 continue;
             }
 
+            var configuredSamplePassword = configuration["SeedData:SampleUserPassword"];
+            var samplePassword = string.IsNullOrWhiteSpace(configuredSamplePassword)
+                ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+                : configuredSamplePassword;
             var user = new User
             {
                 Id = sampleUser.Id,
                 UserName = sampleUser.UserName,
                 Email = sampleUser.Email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Password123!"),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(samplePassword),
                 Role = sampleUser.Role
             };
             users.Add(user);

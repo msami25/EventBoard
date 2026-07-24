@@ -20,8 +20,8 @@ const AdminUsers = () => {
         try {
             const response = await axiosPrivate.get('/admin/users');
             setUsers(Array.isArray(response.data) ? response.data : []);
-        } catch (requestError) {
-            console.error(requestError);
+        } catch {
+            console.error('Failed to load users');
             setError('Could not load users. Please try again.');
         } finally {
             setLoading(false);

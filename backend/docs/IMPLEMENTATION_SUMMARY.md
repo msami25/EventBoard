@@ -236,7 +236,7 @@ CORS update:
 ```json
 {
   "Jwt": {
-	"SecretKey": "your-super-secret-key-min-32-characters-long-change-this!!!",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"ExpirationMinutes": 60,
@@ -269,7 +269,7 @@ CORS update:
 ```json
 {
   "email": "user@example.com",
-  "password": "SecurePassword123!"
+  "password": "<set-password-at-runtime>"
 }
 ```
 
@@ -303,7 +303,7 @@ CORS update:
 ```json
 {
   "email": "user@example.com",
-  "password": "SecurePassword123!"
+  "password": "<set-password-at-runtime>"
 }
 ```
 
@@ -379,7 +379,7 @@ curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
 	"email":"alice@example.com",
-	"password":"Password123!"
+	"password":"<set-password-at-runtime>"
   }'
 
 # Response includes accessToken and sets refreshToken cookie

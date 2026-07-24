@@ -15,8 +15,8 @@ function EventList() {
       .then((res) => {
         setEvents(res.data);
       })
-      .catch((err) => {
-        console.error(err);
+      .catch(() => {
+        console.error('Failed to load events');
         setError(
           "Could not load events. Make sure the API is running."
         );

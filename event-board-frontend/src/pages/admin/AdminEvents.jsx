@@ -17,8 +17,8 @@ const AdminEvents = () => {
         try {
             const response = await axiosPublic.get('/Events');
             setEvents(response.data);
-        } catch (error) {
-            console.error(error);
+        } catch {
+            console.error('Failed to load events');
         } finally {
             setLoading(false);
         }
@@ -31,7 +31,7 @@ const AdminEvents = () => {
             .then((response) => {
                 if (active) setEvents(response.data);
             })
-            .catch((error) => console.error(error))
+            .catch(() => console.error('Failed to reload events'))
             .finally(() => {
                 if (active) setLoading(false);
             });

@@ -19,8 +19,8 @@ function EventDetail() {
         setEvent(res.data);
         setLoading(false);
       })
-      .catch((err) => {
-        console.error(err);
+      .catch(() => {
+        console.error('Failed to load event details');
         setError("Could not load event details.");
         setLoading(false);
       });

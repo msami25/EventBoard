@@ -42,8 +42,8 @@ const RsvpControls = ({ eventId }) => {
                     setSelection(currentResponse.data.response);
                     setCounts(countsResponse.data);
                 }
-            } catch (requestError) {
-                console.error('Failed to load RSVP information', requestError);
+            } catch {
+                console.error('Failed to load RSVP information');
                 if (!cancelled) {
                     setError('Could not load RSVP information.');
                 }
@@ -73,8 +73,8 @@ const RsvpControls = ({ eventId }) => {
             setSelection(result.data.rsvp.response);
             setCounts(result.data.counts);
             toast.success(`RSVP updated to ${response}`);
-        } catch (requestError) {
-            console.error('Failed to update RSVP', requestError);
+        } catch {
+            console.error('Failed to update RSVP');
             setError('Could not update your RSVP. Please try again.');
         } finally {
             setSubmitting(false);

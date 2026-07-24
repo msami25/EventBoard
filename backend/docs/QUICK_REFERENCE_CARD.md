@@ -15,7 +15,7 @@
 ```json
 // appsettings.Development.json
 "Jwt": {
-  "SecretKey": "YOUR_GENERATED_KEY_HERE",
+  "SecretKey": "<set-via-environment>",
   "Issuer": "EventBoardApi",
   "Audience": "EventBoardClient",
   "ExpirationMinutes": 60
@@ -26,7 +26,7 @@
 ```bash
 curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Password123!"}'
+  -d '{"email":"user@example.com","password":"<set-password-at-runtime>"}'
 ```
 
 ---
@@ -93,7 +93,7 @@ Header.Payload.Signature
 ```json
 {
   "Jwt": {
-	"SecretKey": "change-this-to-your-secret-key!!!",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"ExpirationMinutes": 60

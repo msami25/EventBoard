@@ -41,7 +41,7 @@ Your EventBoard API now has a fully implemented, secure JWT token generation sys
 ```json
 // In appsettings.Development.json
 "Jwt": {
-  "SecretKey": "YOUR-NEW-SECURE-KEY-HERE"
+  "SecretKey": "<set-via-environment>"
 }
 ```
 
@@ -54,7 +54,7 @@ dotnet run
 ```bash
 curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Password123!"}'
+  -d '{"email":"user@example.com","password":"<set-password-at-runtime>"}'
 ```
 
 ### Step 4: Receive Token in Response
@@ -357,7 +357,7 @@ BEFORE                          AFTER
 # Register
 curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Password123!"}'
+  -d '{"email":"user@example.com","password":"<set-password-at-runtime>"}'
 
 # Response includes token
 # "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
@@ -373,7 +373,7 @@ curl -X POST http://localhost:5000/api/auth/register \
 ### Production Deployment
 ```bash
 # Set environment variables
-export Jwt__SecretKey="your-production-secret"
+export Jwt__SecretKey="<set-via-environment>"
 export Jwt__Issuer="EventBoardApi"
 export Jwt__Audience="EventBoardClient"
 

@@ -12,7 +12,7 @@ The JWT configuration is stored in `appsettings.Development.json`:
 ```json
 {
   "Jwt": {
-	"SecretKey": "your-super-secret-key-min-32-characters-long-change-this!!!",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"ExpirationMinutes": 60
@@ -58,7 +58,7 @@ Set environment variables on your server:
 
 ```bash
 # Linux/macOS
-export Jwt__SecretKey="your-production-secret-key-min-32-chars"
+export Jwt__SecretKey="<set-via-environment>"
 export Jwt__Issuer="EventBoardApi"
 export Jwt__Audience="EventBoardClient"
 export Jwt__ExpirationMinutes="60"
@@ -70,7 +70,7 @@ setx Jwt:Audience "EventBoardClient"
 setx Jwt:ExpirationMinutes "60"
 
 # Windows (PowerShell)
-$env:Jwt__SecretKey = "your-production-secret-key-min-32-chars"
+$env:Jwt__SecretKey = "<set-via-environment>"
 $env:Jwt__Issuer = "EventBoardApi"
 $env:Jwt__Audience = "EventBoardClient"
 $env:Jwt__ExpirationMinutes = "60"

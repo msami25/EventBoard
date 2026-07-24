@@ -36,6 +36,18 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler =
             ReferenceHandler.IgnoreCycles;
     });
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        if (context.ProblemDetails.Status >= StatusCodes.Status500InternalServerError)
+        {
+            context.ProblemDetails.Title = "An unexpected error occurred.";
+            context.ProblemDetails.Detail = null;
+            context.ProblemDetails.Extensions.Remove("exception");
+        }
+    };
+});
 
 // Register repositories and services
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -47,6 +59,7 @@ builder.Services.AddScoped<IUserDashboardService, UserDashboardService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IAdminStatisticsService, AdminStatisticsService>();
 builder.Services.AddScoped<IEventCreationService, EventCreationService>();
+builder.Services.AddScoped<EventRsvpReport>();
 
 // Register token blacklist service (in-memory)
 builder.Services.AddSingleton<ITokenBlacklist, InMemoryTokenBlacklist>();
@@ -56,6 +69,7 @@ builder.Services.AddScoped<IFileStorageService, FileStorageService>();
 
 // Register weather service with typed HttpClient and Polly resilience policies
 builder.Services.AddHttpClient<IWeatherService, WeatherService>()
+    .RemoveAllLoggers()
     .AddPolicyHandler((services, request) =>
         HttpPolicyExtensions
             .HandleTransientHttpError()
@@ -181,7 +195,8 @@ var app = builder.Build();
 
 // Apply migrations and seed the database. A fresh scope is used for each attempt
 // so a failed DbContext is never reused after a transient SQL Server error.
-if (!app.Environment.IsEnvironment("Testing"))
+if (!app.Environment.IsEnvironment("Testing") &&
+    builder.Configuration.GetValue("DatabaseInitialization:Enabled", true))
 {
     var logger = app.Services.GetRequiredService<ILogger<Program>>();
     const int maxAttempts = 6;
@@ -193,7 +208,7 @@ if (!app.Environment.IsEnvironment("Testing"))
             using var scope = app.Services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             await context.Database.MigrateAsync();
-            await DbInitializer.InitializeAsync(context);
+            await DbInitializer.InitializeAsync(context, builder.Configuration);
             break;
         }
         catch (Exception exception) when (attempt < maxAttempts)
@@ -222,6 +237,10 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
+else
+{
+    app.UseExceptionHandler();
 }
 
 // Ensure wwwroot exists so UseStaticFiles can serve uploaded images

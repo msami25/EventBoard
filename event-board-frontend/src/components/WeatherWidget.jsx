@@ -20,8 +20,8 @@ const WeatherWidget = ({ eventId, location }) => {
                 } else {
                     setError(res.data.message || "Weather data unavailable.");
                 }
-            } catch (err) {
-                console.error("Failed to fetch weather", err);
+            } catch {
+                console.error("Failed to fetch weather");
                 setError("Could not load weather information.");
             } finally {
                 setLoading(false);

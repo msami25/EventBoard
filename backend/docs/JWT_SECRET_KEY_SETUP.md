@@ -34,7 +34,7 @@ Visit: https://generate.cryptoformatts.com/base64
 ```json
 {
   "Jwt": {
-	"SecretKey": "YOUR_GENERATED_SECRET_KEY_HERE",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"ExpirationMinutes": 60
@@ -52,7 +52,7 @@ Replace `YOUR_GENERATED_SECRET_KEY_HERE` with your generated key.
 2. Add to `secrets.json`:
 ```json
 {
-  "Jwt:SecretKey": "YOUR_PRODUCTION_SECRET_KEY_HERE",
+  "Jwt:SecretKey": "<set-via-environment>",
   "Jwt:Issuer": "EventBoardApi",
   "Jwt:Audience": "EventBoardClient",
   "Jwt:ExpirationMinutes": "60"
@@ -68,13 +68,13 @@ dotnet user-secrets set "Jwt:SecretKey" "YOUR_PRODUCTION_SECRET_KEY_HERE"
 **Option C: Environment Variables**
 ```bash
 # PowerShell
-$env:Jwt__SecretKey = "YOUR_PRODUCTION_SECRET_KEY_HERE"
+$env:Jwt__SecretKey = "<set-via-environment>"
 
 # Command Prompt
 setx Jwt:SecretKey "YOUR_PRODUCTION_SECRET_KEY_HERE"
 
 # Linux/macOS
-export Jwt__SecretKey="YOUR_PRODUCTION_SECRET_KEY_HERE"
+export Jwt__SecretKey="<set-via-environment>"
 ```
 
 ## Test Your Setup
@@ -90,12 +90,12 @@ Your API should start without JWT configuration errors. You can now test the end
 # Register
 curl -X POST http://localhost:5000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Password123!"}'
+  -d '{"email":"user@example.com","password":"<set-password-at-runtime>"}'
 
 # Login
 curl -X POST http://localhost:5000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"Password123!"}'
+  -d '{"email":"user@example.com","password":"<set-password-at-runtime>"}'
 ```
 
 You should receive a JWT token in the response!

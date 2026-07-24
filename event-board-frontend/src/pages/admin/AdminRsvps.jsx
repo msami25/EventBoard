@@ -13,8 +13,8 @@ const AdminRsvps = () => {
             try {
                 const response = await axiosPrivate.get('/Rsvps');
                 setRsvps(response.data);
-            } catch (error) {
-                console.error(error);
+            } catch {
+                console.error('Failed to load RSVPs');
                 setError('Could not load RSVPs. Please try again.');
             } finally {
                 setLoading(false);

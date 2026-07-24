@@ -37,6 +37,8 @@ services:
       Jwt__Issuer: ${JWT_ISSUER:-EventBoardApi}
       Jwt__Audience: ${JWT_AUDIENCE:-EventBoardClient}
       WeatherApi__ApiKey: ${WEATHER_API_KEY:-}
+      SeedData__AdminPassword: ${SEED_ADMIN_PASSWORD:-}
+      SeedData__SampleUserPassword: ${SEED_SAMPLE_USER_PASSWORD:-}
     depends_on:
       sqlserver:
         condition: service_healthy

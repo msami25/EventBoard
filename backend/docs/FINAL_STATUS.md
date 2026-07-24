@@ -191,7 +191,7 @@ Authorization: Bearer <accessToken>
 ```json
 {
   "Jwt": {
-	"SecretKey": "your-super-secret-key-min-32-characters-long-change-this!!!",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"AccessTokenMinutes": 15,

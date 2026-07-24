@@ -11,7 +11,7 @@ namespace EventBoard.Tests.IntegrationTests;
 
 public class AuthenticationEnforcementTests
 {
-    private const string Password = "SecurePassword123!";
+    private static readonly string Password = $"Test-{Guid.NewGuid():N}!";
 
     [Fact]
     public async Task DisabledUser_CannotLogin_AndCanLoginAfterReEnabled()

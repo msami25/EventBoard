@@ -82,24 +82,24 @@ public class WeatherService : IWeatherService
 
             return result;
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
-            _logger.LogError(ex, "HTTP error fetching weather data for city: {City}", city);
+            _logger.LogError("HTTP error fetching weather data.");
             return null;
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException)
         {
-            _logger.LogError(ex, "Request timeout fetching weather data for city: {City}", city);
+            _logger.LogError("Weather request timed out.");
             return null;
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
-            _logger.LogError(ex, "JSON deserialization error for weather response for city: {City}", city);
+            _logger.LogError("Weather response deserialization failed.");
             return null;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Unexpected error fetching weather data for city: {City}", city);
+            _logger.LogError("Unexpected weather request failure.");
             return null;
         }
     }

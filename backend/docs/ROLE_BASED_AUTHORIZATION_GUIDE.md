@@ -147,7 +147,7 @@ GET /api/events/5    → ✅ Allowed (anyone, public)
 POST /api/auth/register
 {
   "email": "user@example.com",
-  "password": "Password123!"
+  "password": "<set-password-at-runtime>"
 }
 
 Response:
@@ -309,7 +309,7 @@ The implementation uses configuration from `appsettings.Development.json`:
 ```json
 {
   "Jwt": {
-	"SecretKey": "your-super-secret-key-min-32-characters-long-change-this!!!",
+	"SecretKey": "<set-via-environment>",
 	"Issuer": "EventBoardApi",
 	"Audience": "EventBoardClient",
 	"ExpirationMinutes": 60

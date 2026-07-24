@@ -58,11 +58,12 @@ public class SecurityResponseTests : IClassFixture<CustomWebApplicationFactory>
     public async Task Register_PersistsSubmittedUserName_WithoutReturningRefreshToken()
     {
         var email = $"new-user-{Guid.NewGuid():N}@example.com";
+        var password = $"Test-{Guid.NewGuid():N}!";
         var response = await _client.PostAsJsonAsync("/api/auth/register", new
         {
             userName = "new-user",
             email,
-            password = "SecurePassword123!"
+            password
         });
 
         response.EnsureSuccessStatusCode();
