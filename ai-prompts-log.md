@@ -425,3 +425,66 @@ Date: 2026-07-24
   Compose, authorization, Seq, performance, and repository outputs were inspected
   directly. No unmeasured value is reported as fact. Final human sign-off remains
   the Incident Commander's responsibility before commit.
+
+## Phase 4 Corrective Action: Admin Event Update Workflow
+
+### Prompt
+
+> Continue on branch feature/production-readiness-gate.
+>
+> During the Phase 4 manual smoke test, we found that the Admin Events page supports viewing, image upload, and deletion, but has no Edit/Update action. The assessment requires full CRUD from the user perspective.
+>
+> Implement the smallest maintainable frontend fix.
+>
+> Inspect before editing:
+> - event-board-frontend/src/pages/admin/AdminEvents.jsx
+> - frontend API/axios configuration and authentication handling
+> - backend/Controllers/EventsController.cs
+> - the actual event update DTO and PUT route
+> - existing category/event-loading patterns
+> - ai-prompts-log.md
+>
+> Requirements:
+> 1. Add a clearly visible Edit button beside Delete for every event.
+> 2. Clicking Edit must open an accessible modal or inline form.
+> 3. Prefill fields using the selected events current values.
+> 4. Support editing the fields accepted by the existing backend update contract, such as title, description, date, location, and category where applicable.
+> 5. Use the existing authenticated API client and exact backend PUT route.
+> 6. Preserve the existing cover image unless the user separately uploads another image.
+> 7. Add client-side required-field/date validation.
+> 8. Disable duplicate submission while saving.
+> 9. On success:
+>    - close the editor,
+>    - refresh or correctly update the event list,
+>    - show the updated values immediately.
+> 10. On failure, show a safe user-facing message without logging tokens, headers, or the complete Axios error.
+> 11. Preserve Delete and Upload behaviour.
+> 12. Do not add new dependencies unless absolutely necessary.
+> 13. Do not change the backend unless the existing update contract is genuinely insufficient.
+> 14. Run the frontend production build.
+> 15. Rebuild the affected Docker service and verify the edit workflow through http://localhost:8080.
+> 16. Append this Phase 4 corrective prompt and a short accepted/adjusted/rejected analysis to ai-prompts-log.md.
+> 17. Do not commit or push.
+>
+> At the end report:
+> - root cause,
+> - exact files changed,
+> - update endpoint used,
+> - validation and error behaviour,
+> - build result,
+> - Docker/browser verification still required.
+
+### Corrective analysis
+
+- Accepted: add a visible Edit action, accessible prefilled modal, authenticated
+  PUT submission, client validation, duplicate-submit protection, immediate list
+  update, safe error messages, production build, and live Docker/browser checks.
+- Adjusted: the backend exposes no dedicated update DTO; its existing admin-only
+  route accepts the full `Event` entity. The frontend therefore carries forward
+  the selected event's `organizerId` and `imagePath` while changing only supported
+  scalar fields. This preserves ownership and the cover image without a backend
+  rewrite.
+- Rejected: a new dependency, a second image-upload path inside the editor,
+  logging complete Axios failures, or changing the backend contract without
+  evidence that it is insufficient. Existing upload and delete behavior remains
+  separate and unchanged.
