@@ -76,6 +76,30 @@ public sealed class EventResponseDto
     };
 }
 
+public sealed class DetailedEventListResponseDto
+{
+    public int Page { get; init; }
+    public int PageSize { get; init; }
+    public int TotalCount { get; init; }
+    public IReadOnlyList<DetailedEventResponseDto> Items { get; init; } =
+        Array.Empty<DetailedEventResponseDto>();
+}
+
+public sealed class DetailedEventResponseDto
+{
+    public int Id { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public DateTime Date { get; init; }
+    public string? Location { get; init; }
+    public int CategoryId { get; init; }
+    public string CategoryName { get; init; } = string.Empty;
+    public Guid OrganizerId { get; init; }
+    public string OrganizerName { get; init; } = string.Empty;
+    public int YesCount { get; init; }
+    public int MaybeCount { get; init; }
+    public int NoCount { get; init; }
+}
+
 public sealed class AdminRsvpResponseDto
 {
     public int Id { get; init; }

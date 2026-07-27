@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
 using Xunit;
+using EventBoard.Api.Dtos;
 using EventBoard.Api.Models;
 using EventBoard.Tests.TestHelpers;
 
@@ -51,6 +52,35 @@ public class EventsApiTests : IClassFixture<CustomWebApplicationFactory>
         
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetDetailedEvents_AppliesFiltersAndReturnsBoundedDto()
+    {
+        var response = await _client.GetAsync(
+            "/api/events/detailed?search=Other&page=1&pageSize=2");
+
+        response.EnsureSuccessStatusCode();
+        var result =
+            await response.Content.ReadFromJsonAsync<DetailedEventListResponseDto>();
+
+        Assert.NotNull(result);
+        Assert.Equal(1, result.Page);
+        Assert.Equal(2, result.PageSize);
+        Assert.Equal(1, result.TotalCount);
+        var item = Assert.Single(result.Items);
+        Assert.Equal("Other User Event", item.Title);
+        Assert.Equal("Tech", item.CategoryName);
+        Assert.Equal("SecondUser", item.OrganizerName);
+    }
+
+    [Fact]
+    public async Task GetDetailedEvents_PageSizeAboveLimit_Returns400BadRequest()
+    {
+        var response = await _client.GetAsync(
+            "/api/events/detailed?page=1&pageSize=201");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

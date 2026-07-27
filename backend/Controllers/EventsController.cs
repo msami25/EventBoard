@@ -45,6 +45,80 @@ public class EventsController : ControllerBase
         return Ok(events.Select(EventResponseDto.FromEntity));
     }
 
+    // GET: api/Events/detailed
+    [HttpGet("detailed")]
+    public async Task<ActionResult<DetailedEventListResponseDto>> GetDetailedEvents(
+        [FromQuery] int? categoryId,
+        [FromQuery] DateTime? from,
+        [FromQuery] string? search,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
+        CancellationToken cancellationToken = default)
+    {
+        if (page < 1 || pageSize is < 1 or > 200)
+        {
+            return BadRequest(new
+            {
+                message = "Page must be at least 1 and pageSize must be between 1 and 200."
+            });
+        }
+
+        var query = _context.Events.AsNoTracking();
+
+        if (categoryId.HasValue)
+        {
+            query = query.Where(@event => @event.CategoryId == categoryId.Value);
+        }
+
+        if (from.HasValue)
+        {
+            query = query.Where(@event => @event.Date >= from.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var searchTerm = search.Trim();
+            query = query.Where(@event => @event.Title.Contains(searchTerm));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderBy(@event => @event.Date)
+            .ThenBy(@event => @event.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(@event => new DetailedEventResponseDto
+            {
+                Id = @event.Id,
+                Title = @event.Title,
+                Date = @event.Date,
+                Location = @event.Location,
+                CategoryId = @event.CategoryId,
+                CategoryName = @event.Category == null
+                    ? string.Empty
+                    : @event.Category.Name,
+                OrganizerId = @event.OrganizerId,
+                OrganizerName = @event.Organizer == null
+                    ? string.Empty
+                    : @event.Organizer.UserName,
+                YesCount = @event.EventRsvps.Count(
+                    rsvp => rsvp.Response == RsvpResponse.Yes),
+                MaybeCount = @event.EventRsvps.Count(
+                    rsvp => rsvp.Response == RsvpResponse.Maybe),
+                NoCount = @event.EventRsvps.Count(
+                    rsvp => rsvp.Response == RsvpResponse.No)
+            })
+            .ToListAsync(cancellationToken);
+
+        return Ok(new DetailedEventListResponseDto
+        {
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            Items = items
+        });
+    }
+
     // GET: api/Events/5
     [HttpGet("{id}")]
     public async Task<ActionResult<EventResponseDto>> GetEvent(int id)
